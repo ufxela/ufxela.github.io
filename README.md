@@ -17,3 +17,4 @@ Custom domain: `ufxela.com` (see `static/CNAME`). DNS: four `A` records for
 ## License
 
 Copyright © Alex Fu. All rights reserved. This repo and site are for viewing/reading only — no forking for reuse, scraping, text/data mining, or AI training without explicit written permission. See `LICENSE`.
+
