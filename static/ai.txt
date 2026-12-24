@@ -1,0 +1,15 @@
+# Spawning AI
+# Prevent datasets from using the following file types
+User-Agent: *
+Disallow: *.txt
+Disallow: *.pdf
+Disallow: *.jpg
+Disallow: *.jpeg
+Disallow: *.png
+Disallow: *.gif
+Disallow: *.webp
+Disallow: *.mp3
+Disallow: *.mp4
+Disallow: *.js
+Disallow: /
+Disallow: *

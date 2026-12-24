@@ -1,18 +1,17 @@
 Copyright (c) 2019-2026 Alex Fu. All rights reserved.
 
-This repository and the website published from it (ufxela.com) are made
-available for viewing and reading only. No license is granted to use, copy,
-modify, merge, publish, distribute, sublicense, sell, or create derivative
-works from any part of this repository or website — including text, data,
-code, images, and design — without the prior explicit written permission of
-Alex Fu.
+No license is granted to use, copy, modify, distribute, or create
+derivative works from this repository or the website it publishes,
+except viewing and reading. This follows the default position under
+copyright law for unlicensed works (see
+https://choosealicense.com/no-permission/). Permission for any other
+use requires Alex Fu's prior explicit written permission.
 
-Without limiting the foregoing, no permission is granted for:
-- forking or mirroring this repository for reuse;
-- scraping, crawling, or bulk downloading its contents;
-- using its contents to train, fine-tune, evaluate, or ground any machine
-  learning or artificial intelligence model or agent;
-- text and data mining of any kind.
-
-Viewing the website, reading this repository on GitHub, and linking to
-ufxela.com are permitted. All other rights are reserved.
+Machine-readable usage terms for automated systems and AI agents are
+declared using existing standards, not custom terms:
+- Really Simple Licensing (RSL) 1.0: https://ufxela.com/license.xml
+  (prohibits ai-all)
+- Cloudflare Content Signals Policy (CC0) in robots.txt:
+  search=yes, ai-input=no, ai-train=no
+- TDM Reservation Protocol: /.well-known/tdmrep.json (tdm-reservation: 1)
+- Spawning ai.txt: /ai.txt
