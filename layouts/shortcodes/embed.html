@@ -1,0 +1,4 @@
+{{- /* Embed a self-contained project bundle: {{< embed src="/projects/my-game/" title="My game" height="640" >}} */ -}}
+<iframe src="{{ .Get "src" }}" title="{{ .Get "title" | default "Embedded project" }}"
+  style="width:100%;height:{{ .Get "height" | default "560" }}px;border:0;border-radius:8px"
+  loading="lazy" allowfullscreen></iframe>

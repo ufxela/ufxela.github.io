@@ -18,3 +18,19 @@ Custom domain: `ufxela.com` (see `static/CNAME`). DNS: four `A` records for
 
 Copyright © Alex Fu. All rights reserved. This repo and site are for viewing/reading only — no forking for reuse, scraping, text/data mining, or AI training without explicit written permission. See `LICENSE`.
 
+
+## Hosting games / 3D visualizations / interactive projects
+
+The blog is Hugo + Markdown (portable, minimal). Interactive projects are
+self-contained static bundles, independent of the blog framework:
+
+- Put the built project in `static/projects/<name>/` with an `index.html`
+  entry point. Any stack works: vanilla canvas, Three.js, Babylon.js,
+  Phaser, React/Vite build output, WASM, etc. Relative asset paths only.
+- It is served at `https://ufxela.com/projects/<name>/`.
+- Add a landing page at `content/projects/<name>.md` describing it and
+  linking (or embedding via the `embed` shortcode) the bundle.
+- In blog posts, embed with:
+  `{{</* embed src="/projects/<name>/" title="<name>" height="640" */>}}`
+- No build step is imposed: commit the built static files. Source can live
+  in its own repo; only the output needs to land here.
