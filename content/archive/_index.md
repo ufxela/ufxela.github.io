@@ -1,8 +1,9 @@
 ---
 title: "Archive"
-description: "Earlier versions of ufxela.com and its subdomains."
+description: "Archived copies of earlier sites, preserved as they originally looked."
 ---
 
-Earlier incarnations of this site, preserved as links to web archives and
-surviving source material. Where the original source still exists, the plan
-is to bring the old site back under this section rather than only linking out.
+Earlier sites, preserved as exact copies:
+
+- [personal.ufxela.com](/archive/personal/) — personal site and blog, 2019–2020
+- [resume.ufxela.com](/archive/resume/) — resume site, 2019–2020
