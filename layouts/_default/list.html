@@ -1,6 +1,7 @@
 {{ define "main" }}
 <h1>{{ .Title }}</h1>
 {{ with .Description }}<p class="muted">{{ . }}</p>{{ end }}
+{{ .Content }}
 {{ range .Pages }}
 <article class="post-item">
   <div class="date muted">{{ .Date.Format "Jan 2, 2006" }}</div>
