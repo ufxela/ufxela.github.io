@@ -1,0 +1,11 @@
+{{ define "main" }}
+<article class="post">
+  <h1>{{ .Title }}</h1>
+  <span class="date muted">{{ .Date.Format "Jan 2, 2006" }}</span>
+  {{ .Content }}
+</article>
+<nav class="pagenav">
+  <span>{{ with .PrevInSection }}<a href="{{ .RelPermalink }}">← {{ .Title }}</a>{{ end }}</span>
+  <span>{{ with .NextInSection }}<a href="{{ .RelPermalink }}">{{ .Title }} →</a>{{ end }}</span>
+</nav>
+{{ end }}

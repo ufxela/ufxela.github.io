@@ -1,0 +1,15 @@
+baseURL = "https://ufxela.com/"
+title = "ufxela"
+locale = "en-us"
+
+# Apex hub: blog posts under /blog/, projects under /projects/.
+# No tags or categories.
+disableKinds = ["taxonomy", "term"]
+
+[params]
+  description = "Alex Fu — notes, data visualizations, and projects."
+
+[markup]
+  [markup.goldmark]
+    [markup.goldmark.renderer]
+      unsafe = false

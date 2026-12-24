@@ -1,0 +1,27 @@
+{{ define "main" }}
+<p class="muted">Alex Fu — notes, data visualizations, and projects.</p>
+
+<h2>Projects</h2>
+{{ $projects := where .Site.RegularPages "Section" "projects" }}
+{{ range $projects }}
+<article class="post-item">
+  <div class="date muted">{{ .Date.Format "Jan 2, 2006" }}</div>
+  <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+  {{ with .Description }}<p class="excerpt muted">{{ . }}</p>{{ end }}
+</article>
+{{ else }}
+<p class="muted">Nothing here yet.</p>
+{{ end }}
+
+<h2>Blog</h2>
+{{ $posts := where .Site.RegularPages "Section" "blog" }}
+{{ range $posts }}
+<article class="post-item">
+  <div class="date muted">{{ .Date.Format "Jan 2, 2006" }}</div>
+  <h2><a href="{{ .RelPermalink }}">{{ .Title }}</a></h2>
+  {{ with .Summary }}<p class="excerpt muted">{{ . }}</p>{{ end }}
+</article>
+{{ else }}
+<p class="muted">Nothing here yet.</p>
+{{ end }}
+{{ end }}
