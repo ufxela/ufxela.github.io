@@ -13,3 +13,7 @@ Custom domain: `ufxela.com` (see `static/CNAME`). DNS: four `A` records for
 `@` pointing to GitHub Pages (185.199.108.153, 185.199.109.153,
 185.199.110.153, 185.199.111.153) and a `CNAME` for `www` pointing to
 `ufxela.github.io`.
+
+## License
+
+Copyright © Alex Fu. All rights reserved. This repo and site are for viewing/reading only — no forking for reuse, scraping, text/data mining, or AI training without explicit written permission. See `LICENSE`.

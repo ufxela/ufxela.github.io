@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{{ if .IsHome }}{{ .Site.Title }}{{ else }}{{ .Title }} — {{ .Site.Title }}{{ end }}</title>
+<meta name="robots" content="noai, noimageai">
 <meta name="description" content="{{ with .Description }}{{ . }}{{ else }}{{ .Site.Params.description }}{{ end }}">
 <link rel="alternate" type="application/rss+xml" title="{{ .Site.Title }}" href="{{ "index.xml" | absURL }}">
 <style>
@@ -63,7 +64,7 @@
 </main>
 <footer class="site muted">
   <hr>
-  <a href="{{ "index.xml" | relURL }}">RSS</a>
+  <a href="{{ "index.xml" | relURL }}">RSS</a> · © Alex Fu, all rights reserved — no reuse, scraping, or AI training without explicit permission.
 </footer>
 </body>
 </html>
