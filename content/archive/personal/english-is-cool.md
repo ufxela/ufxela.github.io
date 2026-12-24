@@ -1,0 +1,28 @@
+---
+title: "English is actually cool"
+date: 2020-02-15
+draft: false
+description: "Writing, poems, writers, poets."
+---
+
+*Originally published 2020-02-15 on personal.ufxela.com.*
+
+*[Cover photo omitted in archive restore: arastradero_green_trail.png — binary asset not yet migrated]*
+
+### Essay means an attempt
+
+I went to a reading by the poet Dwayne Betts recently. One thing Betts brought to my attention was the meaning of an essay. According to Oxford dictionary, a definition of essay is "an attempt or effort." I never knew that before, and so I'd like to pass that idea onto you. I think that definition is very fitting, perhaps even poetic. 
+
+In PWR (read: power), my school's required writing class, my professor, Dr. Carpenter, emphasized that many forms of writing, including papers and essays and arguments are not the end result of thinking--they are yet another part of it. What he means by this is an essay or a blog post isn't simply the final culmination of hours of research, of questioning, of digging. Instead, writing allows us to formulate ideas, try them out, see what they look like, and then judge them from there. Modulo some clunkiness of language and formulation, writing allows us to explore intuitions and thoughts and patterns which we notice, and ultimately allows us to process what we learn to a deeper level. 
+
+I really like these ideas of writing. Writing is a tool for learning and a framework for ideas and it doesn't have to be well formulated initially (although the quality of the eventual formulation relates to the writer's understanding of a topic?). Writing isn't some chore if you don't think of it like one (I guess a "chore" is just part of a mindset). 
+
+And these are just the selfish reasons to like writing. 
+
+### Poetry
+
+I'm in a poetry workshop this quarter. I like it a lot, and I think it's a funny class at times. One of the first things we did in the class was popcorn read the syllabus. Until that point, I don't think I'd done a popcorn reading since the 5th grade. Anyways, a really interesting concept that we popcorn read, and one of the first things I learned in this poetry class was that we "should not poeticize." How funny it is that on the first day of poetry class, we're told to not poeticize. Poetic even--alas perhaps I poeticize. I thought that was a funny thing that happened. 
+
+The class is a really nice breath of fresh air from all the other technical, gritty classes that I take. Poetry is something that I have a lot of respect for, and desire for, and so it's really nice to have a dedicated portion of my week to learn about it formally, and to be able to create my own poetry. I'm proud of a few of the works that I've produced in the class, but I appreciate most the feedback that we get through workshops. Perhaps I'll share some of my poetry from this class in a blog post one day. 
+
+Another part of this class is that we are required to attend talks and readings and other events hosted by the English department. I've gone to two so far. One from Sterling HolyWhiteMountain and the other from Dwayne Betts. I definitely plan on attending more of these events in the future. They were really enjoyable and excited a part of my mind that I enjoy excising. The talk by HolyWhiteMountain was the first which I attended. It was a culture shock in a way, as it often is when jumping cold turkey into a new community. The English department is goofy and cute and sweet in a way. For example, before the talk began, there was some friendly banter between the English professors and Creative Writing professors--a pretend beef that brings the two groups closer together. Anyways, I certainly felt like an outsider sitting there in that room, but it almost felt good (oddly). I felt like a wallflower there, invisible (unjudged) and observant (engaged; interested). It was cool. Perhaps one day I don't be an outsider, but that is a far day away I think, perhaps because I think that. HolyWhiteMountain spoke about his his writing, which focuses on his Native American background. He said that for many Native Americans, the American Dream is reversed: "for us, there is always something to look back for." That was sad. He also stated that Americans will fight for equality for minorities legally, but Native American land claims are ignored, brushed under the rug. He also spoke of censor culture--where the public socially censors something by rejecting it, making it taboo. I wish I could give a more in depth explanation for what he spoke of, but due to memory and understanding and fatigue, I can't. I also went to the Betts event. This one was much larger than HolyWhiteMountain's. I searched everywhere for a seat, but it seemed that everyone always got to an open one just 5 seconds before I did. I ended up finding an open chair at the very front row, right in front of where Betts would be sitting. It was scary to sit there, as it reminded me of what happened with Chris Botti. However, I've grown a lot since then, and I'm really glad that I could sit there in the front row and see Betts so clearly. He was so incredibly articulate (reminding me of how articulate the 3 authors, specifically Chang Rae Lee, were at new student orientation) and I envy his way with words. Some cool things he discussed were that his writing wasn't for the purpose of humanizing the inmate; instead it was to humanize the reader, who was inhuman in their misjudgement of inmates. He also mentioned how there is often no redemption, how instead you must just move on and forget. Those were two of many really cool ideas, which I can't reproduce as well as he did that day.
