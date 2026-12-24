@@ -34,3 +34,19 @@ self-contained static bundles, independent of the blog framework:
   `{{</* embed src="/projects/<name>/" title="<name>" height="640" */>}}`
 - No build step is imposed: commit the built static files. Source can live
   in its own repo; only the output needs to land here.
+
+## If GitHub Pages limits ever bite (saved 2026-12-24)
+
+Current limits accepted: static only, no custom headers (no COOP/COEP,
+so no multithreaded WASM/SharedArrayBuffer), ~1GB site / 100MB per file.
+Recommended escape route, in order:
+1. Cloudflare Pages for the whole site (same Hugo build): custom headers
+   via `_headers` (enables COOP/COEP), Pages Functions for APIs,
+   D1/KV/R2 storage, Durable Objects for realtime/multiplayer. Free tier
+   generous; move DNS nameservers to Cloudflare. Also enables real bot
+   management if AI-crawler blocking ever needs teeth.
+2. Keep blog on GitHub Pages, put only the heavy project on a subdomain
+   (e.g. game.ufxela.com) hosted on Cloudflare Pages / Fly.io / a VPS,
+   linked or iframed from /projects/.
+3. itch.io embed for games needing its player/community features.
+Content (Markdown + static bundles) is portable to all of these unchanged.
