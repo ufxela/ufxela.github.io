@@ -270,7 +270,7 @@ Here are some of my fun projects! Click on one or go here to see more!
 *A python script to help me with a stop motion project*
 
 [*[Image omitted in archive restore — binary asset not yet migrated]*](https://github.com/ufxela/faces)
-[]({{'/projects/faces.html' | relative_url}})
+
 Click the image or [here](https://github.com/ufxela/faces) to see the project's repository!
 
 ### What is Faces?
