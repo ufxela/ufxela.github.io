@@ -1,0 +1,2372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="color-scheme" content="light dark" />
+<title>Finance Tracker Demo — entirely fake data</title>
+<meta name="description" content="A demonstration personal finance tracker. Every person, account, and dollar figure is invented." />
+<link rel="icon" href="data:," />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+
+  :root{
+    --bg:#f5f4ef; --surface:#ffffff; --surface2:#efede6;
+    --ink:#1a1d20; --muted:#5d6570; --faint:#8a919b;
+    --line:#e0dcd0; --line2:#cfccc0;
+    --green:#0e6b4f; --green-soft:#e2efe9;
+    --rust:#b04a24; --rust-soft:#f7e9e1;
+    --gold:#9a7414; --blue:#2f5d8a;
+    --neg:#b3352c; --pos:#0e6b4f;
+    --est:#9a7414;
+    --shadow:0 1px 2px rgba(26,29,32,.05),0 4px 14px rgba(26,29,32,.05);
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#121417; --surface:#1a1d21; --surface2:#22262b;
+      --ink:#ece9e1; --muted:#a3abb5; --faint:#767f89;
+      --line:#2b2f35; --line2:#3a3f46;
+      --green:#3cb68f; --green-soft:#173129;
+      --rust:#e07f52; --rust-soft:#38241a;
+      --gold:#d3a83e; --blue:#6ea3d4;
+      --neg:#e06a5e; --pos:#3cb68f;
+      --est:#d3a83e;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 4px 14px rgba(0,0,0,.25);
+    }
+  }
+  *{box-sizing:border-box}
+  html{-webkit-text-size-adjust:100%}
+  body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"IBM Plex Sans",-apple-system,"Segoe UI",sans-serif;
+    font-size:16px;line-height:1.5}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace;font-variant-numeric:tabular-nums}
+  button,[role="button"],select,summary,input:not([type="checkbox"],[type="radio"]){min-height:2.25rem}
+  button{font:inherit;cursor:pointer}
+
+  .wrap{max-width:1060px;margin:0 auto;padding:0 18px 64px}
+
+  /* ---------- tab bar ---------- */
+  .tabbar{position:sticky;top:0;z-index:20;background:var(--bg);
+    padding:14px 0 10px;border-bottom:1px solid var(--line)}
+  .tabbar-inner{max-width:1060px;margin:0 auto;padding:0 18px;
+    display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+  .wordmark{font-weight:700;font-size:1.02rem;letter-spacing:-.01em;margin-right:auto}
+  .wordmark small{display:block;font-weight:400;color:var(--muted);font-size:.76rem;letter-spacing:0}
+  .tabs{display:flex;background:var(--surface2);border:1px solid var(--line);
+    border-radius:10px;padding:3px;gap:3px}
+  .tabs button{border:0;background:transparent;color:var(--muted);
+    padding:8px 20px;border-radius:7px;font-weight:600;font-size:.95rem;min-height:2.5rem}
+  .tabs button[aria-selected="true"]{background:var(--surface);color:var(--ink);
+    box-shadow:var(--shadow)}
+  .tabs button:focus-visible,.seg button:focus-visible,.monthbar:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+
+  main{padding-top:22px}
+  [hidden]{display:none !important}
+
+  h2{font-size:1.28rem;font-weight:700;letter-spacing:-.015em;margin:34px 0 4px}
+  h2:first-child{margin-top:6px}
+  h3{font-size:1rem;font-weight:600;margin:0 0 6px}
+  .sub{color:var(--muted);font-size:.88rem;margin:0 0 14px;max-width:68ch}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:18px;box-shadow:var(--shadow)}
+  .card + .card{margin-top:14px}
+
+  /* ---------- stat strip ---------- */
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:6px}
+  #sp-stats{grid-template-columns:repeat(5,1fr)}
+  @media (max-width:1100px){#sp-stats{grid-template-columns:repeat(3,1fr)}}
+  @media (max-width:760px){#sp-stats{grid-template-columns:1fr 1fr}}
+  .stat{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:var(--shadow)}
+  .stat .k{font-size:.78rem;font-weight:600;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .stat .v{font-family:"IBM Plex Mono",monospace;font-size:1.55rem;font-weight:600;letter-spacing:-.02em;margin-top:2px}
+  .stat .v small{font-size:1rem;color:var(--muted)}
+  .stat .d{font-size:.82rem;color:var(--muted);margin-top:2px}
+  .stat.hero .v{color:var(--green)}
+  .stats3{grid-template-columns:repeat(3,1fr)}
+  @media (max-width:760px){.stats{grid-template-columns:1fr 1fr}.stat .v{font-size:1.3rem}
+    .stats3{grid-template-columns:1fr}}
+  tr.view-total td{font-weight:700;background:var(--surface2)}
+  td .row-sub{display:block;font-size:.8rem;color:var(--muted);font-weight:400}
+
+  /* ---------- charts ---------- */
+  .chartbox{width:100%}
+  svg.chart{width:100%;height:auto;display:block}
+  .axis{font-family:"IBM Plex Mono",monospace;font-size:11px;fill:var(--faint)}
+  .grid{stroke:var(--line);stroke-width:1}
+  .legend{display:flex;gap:18px;flex-wrap:wrap;font-size:.84rem;color:var(--muted);margin:10px 0 2px}
+  .legend span{display:inline-flex;align-items:center;gap:7px}
+  .swatch{width:22px;height:4px;border-radius:2px;display:inline-block}
+  .swatch.dash{background:repeating-linear-gradient(90deg,var(--est) 0 5px,transparent 5px 9px);height:3px}
+  .swatch.dashb{background:repeating-linear-gradient(90deg,var(--green) 0 9px,transparent 9px 13px);height:3px}
+  .swatch.dashc{background:repeating-linear-gradient(90deg,var(--est) 0 6px,transparent 6px 10px);height:3px}
+  .swatch.dashd{background:repeating-linear-gradient(90deg,var(--rust) 0 2px,transparent 2px 6px);height:3px}
+  @media (max-width:640px){table.nw-compact{font-size:.72rem}table.nw-compact th,table.nw-compact td{padding:7px 3px}}
+  .chartnote{font-size:.83rem;color:var(--muted);margin-top:10px;max-width:72ch}
+  @media (max-width:640px){.tabs button{padding:8px 13px}}
+
+  /* tap-and-drag chart scrubbing */
+  svg.chart{touch-action:pan-y;cursor:crosshair;user-select:none;-webkit-user-select:none}
+  .chartbox:focus-visible{outline:2px solid var(--green);outline-offset:3px;border-radius:8px}
+  .scrub-readout{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 16px;
+    padding:0 2px 10px;min-height:2.3rem}
+  .scrub-date{font-weight:700;white-space:nowrap}
+  .scrub-val{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .scrub-val i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}
+  .scrub-val b{font-weight:600}
+  .scrub-meta{color:var(--muted);font-size:.84rem}
+  .scrub-line{stroke:var(--faint);stroke-width:1.5;stroke-dasharray:4 3}
+  /* hover tooltips on colored bar segments */
+  svg.chart text{pointer-events:none}
+  .sav-pattern{pointer-events:none}
+  rect[data-tip]:hover,.hbar-fill[data-tip]:hover,.catyear .fill[data-tip]:hover,
+  .stack [data-tip-live]:hover,.lt-share [data-tip]:hover,.lt-mini i[data-tip]:hover{opacity:.8}
+  #seg-tooltip{position:fixed;left:0;top:0;z-index:90;pointer-events:none;
+    background:var(--ink);color:var(--bg);border-radius:9px;padding:8px 11px;
+    font-size:.86rem;line-height:1.35;max-width:min(330px,calc(100vw - 24px));
+    box-shadow:0 6px 22px rgba(0,0,0,.28);opacity:0;transition:opacity .12s ease}
+  #seg-tooltip.show{opacity:1}
+  #seg-tooltip .tt-name{font-weight:700}
+  #seg-tooltip .tt-amt{font-family:"IBM Plex Mono",monospace;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  @media (max-width:640px){.scrub-readout{min-height:3.4rem}}
+
+  /* after-tax dashboard */
+  .aftertax-banner{display:flex;justify-content:space-between;align-items:center;gap:8px 16px;
+    flex-wrap:wrap;width:100%;text-align:left;background:var(--surface);color:var(--ink);
+    border:1px solid var(--line);border-radius:14px;padding:14px 18px;box-shadow:var(--shadow);
+    margin:12px 0 6px}
+  .aftertax-banner .ab-k{display:block;font-size:.78rem;font-weight:600;text-transform:uppercase;
+    letter-spacing:.07em;color:var(--muted)}
+  .aftertax-banner .ab-v{font-family:"IBM Plex Mono",monospace;font-size:1.45rem;font-weight:600;
+    color:var(--green);letter-spacing:-.02em}
+  .aftertax-banner .ab-d{display:block;font-size:.84rem;color:var(--muted)}
+  .aftertax-banner .ab-go{color:var(--green);font-weight:600;white-space:nowrap}
+  /* top-of-tab access cards */
+  .top-access{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:12px}
+  @media (max-width:760px){.top-access{grid-template-columns:1fr}}
+  .top-access-card{display:block;width:100%;text-align:left;background:var(--surface);
+    color:var(--ink);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:var(--shadow);font:inherit}
+  .top-access-card:hover{border-color:var(--line2);background:var(--surface2)}
+  .top-access-card:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .top-access-card .k{display:block;font-size:.78rem;font-weight:600;
+    text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .top-access-card .v{display:block;font-family:"IBM Plex Mono",monospace;
+    font-size:1.55rem;font-weight:600;color:var(--green);letter-spacing:-.02em;margin-top:2px}
+  .top-access-card .d{display:block;font-size:.84rem;color:var(--muted);margin-top:2px}
+  .top-access-card .go{display:block;color:var(--green);font-weight:600;
+    font-size:.88rem;margin-top:9px}
+  /* contributions vs portfolio growth bars */
+  .growth-row{display:grid;grid-template-columns:5.4rem 1fr;gap:6px 14px;
+    align-items:start;margin:16px 0}
+  .growth-row:first-of-type{margin-top:8px}
+  .growth-yr{font-weight:700;padding-top:1px}
+  .growth-yr small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+  .growth-bar{display:flex;height:18px;border-radius:6px;overflow:hidden;
+    background:var(--surface2);min-width:120px}
+  .growth-bar .added{background:var(--green)}
+  .growth-bar .grew{background:var(--gold)}
+  .growth-bar span[data-tip]:hover{opacity:.8}
+  .growth-labels{display:flex;flex-wrap:wrap;gap:2px 18px;font-size:.88rem;
+    color:var(--muted);margin-top:6px}
+  .growth-labels b{color:var(--ink);font-family:"IBM Plex Mono",monospace;
+    font-variant-numeric:tabular-nums;font-weight:600}
+  @media (max-width:640px){.growth-row{grid-template-columns:1fr;gap:4px}
+    .growth-yr small{display:inline;margin-left:6px}
+    table.growth-table,table.recon-table{table-layout:fixed}
+    table.growth-table th,table.growth-table td,
+    table.recon-table th,table.recon-table td{padding:7px 4px}
+    table.growth-table td.num,table.recon-table td.num,
+    table.growth-table th,table.recon-table th{white-space:normal;overflow-wrap:break-word}
+    table.growth-table .row-sub{white-space:normal}}
+  /* S&P 500 counterfactual paired bars */
+  .bench-group{margin:16px 0}
+  .bench-group:first-of-type{margin-top:8px}
+  .bench-yr{font-weight:700;margin-bottom:6px}
+  .bench-yr small{color:var(--muted);font-weight:400;margin-left:8px}
+  .bench-row{display:grid;grid-template-columns:7.2rem 1fr 6.6rem;gap:10px;
+    align-items:center;margin:5px 0;font-size:.88rem}
+  .bench-row .who{color:var(--muted)}
+  .bench-row .amt{font-family:"IBM Plex Mono",monospace;
+    font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .bench-track{height:13px;background:var(--surface2);border-radius:5px;overflow:hidden}
+  .bench-fill{height:100%;border-radius:5px;background:var(--green)}
+  .bench-fill.sp{background:var(--blue)}
+  .bench-fill[data-tip]:hover{opacity:.8}
+  @media (max-width:640px){.bench-row{grid-template-columns:5.6rem 1fr 5.8rem;gap:7px}
+    table.bench-table{font-size:.74rem}
+    table.bench-table th,table.bench-table td{padding:7px 3px}
+    table.bench-table td.num,table.bench-table th{white-space:normal;overflow-wrap:break-word}}
+  .bucket{padding:14px 0;border-bottom:1px solid var(--line)}
+  .bucket:last-child{border-bottom:0;padding-bottom:2px}
+  .bucket.dim{opacity:.5}
+  .bucket-top{display:flex;justify-content:space-between;gap:6px 16px;align-items:baseline;flex-wrap:wrap}
+  .bucket-name{font-weight:600}
+  .bucket-detail{color:var(--muted);font-size:.86rem;max-width:66ch;margin-top:2px}
+  .bucket-nums{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+    text-align:right;white-space:nowrap}
+  .bucket-nums .after{font-weight:600;font-size:1.08rem}
+  .bucket-nums .pre{display:block;color:var(--muted);font-size:.82rem}
+  .bucket-nums .tax{display:block;color:var(--neg);font-size:.82rem}
+  .stack-track{background:var(--surface2);border-radius:6px;margin-top:9px}
+  .stack{display:flex;height:11px;border-radius:6px;overflow:hidden;min-width:4px}
+  .stack .keep{background:var(--green)}
+  .stack .gone{background:var(--rust)}
+
+  /* penalty-free access */
+  .pf-stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;margin-bottom:14px}
+  .pf-stats.two{grid-template-columns:1fr 1fr}
+  @media (max-width:760px){.pf-stats{grid-template-columns:1fr 1fr}}
+  .pf-row{display:flex;justify-content:space-between;gap:6px 18px;align-items:baseline;
+    flex-wrap:wrap;padding:12px 0;border-bottom:1px solid var(--line)}
+  .pf-row:last-child{border-bottom:0;padding-bottom:2px}
+  .pf-row:first-child{padding-top:2px}
+  .pf-name{font-weight:600}
+  .pf-detail{color:var(--muted);font-size:.86rem;max-width:64ch;margin-top:2px}
+  .pf-amt{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+    font-weight:600;font-size:1.05rem;white-space:nowrap;text-align:right}
+  .pf-amt small{display:block;color:var(--muted);font-weight:400;font-size:.8rem}
+  .pf-row.total .pf-name,.pf-row.total .pf-amt{color:var(--green)}
+  .pf-tag{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.04em;
+    padding:2px 8px;border-radius:99px;background:var(--rust-soft);color:var(--est);
+    vertical-align:1px;margin-left:6px;white-space:nowrap}
+  .pf-tag.ok{background:var(--green-soft);color:var(--green)}
+  /* ---------- tables & lists ---------- */
+  table{width:100%;border-collapse:collapse;font-size:.92rem}
+  th{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    text-align:left;font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line2)}
+  td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+  tr:last-child td{border-bottom:0}
+  td.num,th.num{text-align:right;font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .tag{display:inline-block;font-size:.7rem;font-weight:600;letter-spacing:.04em;
+    padding:2px 8px;border-radius:99px;vertical-align:1px}
+  .tag.exact{background:var(--green-soft);color:var(--green)}
+  .tag.est{background:var(--rust-soft);color:var(--est)}
+  .up{color:var(--pos)} .down{color:var(--neg)}
+  .scrollx{overflow-x:auto}
+  @media (max-width:640px){
+    .hidemb{display:none}
+    table.yoy{font-size:.84rem}
+    table.yoy th,table.yoy td{padding:8px 6px}
+    table.yoy td:first-child{max-width:104px}
+  }
+
+  /* horizontal bars */
+  .hbar{margin:11px 0}
+  .hbar-top{display:flex;justify-content:space-between;gap:12px;font-size:.9rem}
+  .hbar-top .nm{font-weight:500;min-width:0}
+  .hbar-top .nm small{color:var(--muted);font-weight:400}
+  .hbar-top .vl{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  .hbar-track{height:9px;background:var(--surface2);border-radius:5px;margin-top:5px;overflow:hidden}
+  .hbar-fill{height:100%;border-radius:5px;background:var(--green)}
+  .hbar-fill.rust{background:var(--rust)} .hbar-fill.gold{background:var(--gold)} .hbar-fill.blue{background:var(--blue)}
+
+  /* pie charts with a legend list (Where it sits, Top holdings) */
+  .pie-wrap{display:grid;grid-template-columns:minmax(240px,340px) 1fr;
+    gap:10px 30px;align-items:center}
+  .pie-fig{min-width:0}
+  svg.pie{display:block;width:100%;max-width:340px;height:auto;margin:0 auto}
+  .pie-slice{stroke:var(--surface);stroke-width:2;cursor:pointer}
+  .pie-slice:hover{opacity:.82}
+  .pie-slice:focus-visible{stroke:var(--ink);stroke-width:3;outline:none}
+  .pie-pct{font-family:"IBM Plex Mono",monospace;font-size:13px;font-weight:600;
+    fill:#fff;pointer-events:none}
+  .pie-total{text-align:center;color:var(--muted);font-size:.84rem;margin-top:4px}
+  .pie-total b{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+    color:var(--ink);font-weight:600}
+  .pie-legend{display:flex;flex-direction:column;min-width:0}
+  button.pie-row{display:grid;grid-template-columns:12px 1fr auto;gap:10px;
+    align-items:baseline;width:100%;text-align:left;background:none;border:0;
+    border-bottom:1px solid var(--line);color:inherit;font:inherit;
+    padding:7px 8px;border-radius:8px}
+  button.pie-row:last-child{border-bottom:0}
+  button.pie-row:hover{background:var(--surface2)}
+  button.pie-row:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .pie-dot{width:11px;height:11px;border-radius:3px;align-self:center}
+  .pie-nm{font-weight:500;font-size:.9rem;min-width:0}
+  .pie-nm small{color:var(--muted);font-weight:400}
+  .pie-vl{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+    white-space:nowrap;text-align:right;font-size:.9rem}
+  .pie-share{color:var(--muted);font-size:.82rem}
+  .pie-row .chev{color:var(--faint);font-weight:600;margin-left:7px}
+  @media (max-width:760px){
+    .pie-wrap{grid-template-columns:1fr}
+    svg.pie{max-width:300px}
+  }
+
+  /* year-over-year small multiples: one chart per category */
+  .catgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px}
+  @media (max-width:760px){.catgrid{grid-template-columns:1fr}}
+  .catchart{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:16px 18px;box-shadow:var(--shadow)}
+  .catchart-top{display:flex;justify-content:space-between;align-items:baseline;gap:6px 14px;flex-wrap:wrap;margin-bottom:10px}
+  .catchart-top h3{margin:0}
+  .catchart-delta{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;font-size:.82rem;white-space:nowrap}
+  .catyear{display:grid;grid-template-columns:2.6rem 1fr 6.4rem;align-items:center;gap:10px;margin:7px 0;font-size:.88rem}
+  .catyear .yr{font-family:"IBM Plex Mono",monospace;color:var(--muted)}
+  .catyear .track{height:12px;background:var(--surface2);border-radius:4px;overflow:hidden}
+  .catyear .fill{height:100%;border-radius:4px;min-width:0}
+  .catyear .vl{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;text-align:right;white-space:nowrap}
+  .catchart-note{font-size:.8rem;color:var(--muted);margin:9px 0 0}
+  @media (max-width:640px){
+    table.yoy .cents{display:none}
+    .catyear{grid-template-columns:2.6rem 1fr 5.6rem;gap:8px}
+  }
+
+  .callout{border-left:3px solid var(--gold);background:var(--surface2);
+    border-radius:0 10px 10px 0;padding:12px 16px;font-size:.92rem;margin:14px 0}
+  .callout b{font-weight:600}
+  .notes{font-size:.88rem;color:var(--muted)}
+  .notes li{margin:6px 0}
+  ul.notes{padding-left:20px}
+
+  .liab{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+  @media (max-width:900px){.liab{grid-template-columns:1fr 1fr}}
+  @media (max-width:560px){.liab{grid-template-columns:1fr}}
+  .liab .card{padding:15px 17px}
+  .liab .amt{font-family:"IBM Plex Mono",monospace;font-size:1.3rem;font-weight:600}
+
+  /* ---------- spending controls ---------- */
+  .controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:4px 0 16px}
+  .picker-wrap{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .seg{display:flex;flex-wrap:wrap;max-width:100%;background:var(--surface2);border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px}
+  #after-tax,#penalty-free{scroll-margin-top:92px}
+  @media (max-width:640px){#after-tax,#penalty-free{scroll-margin-top:156px}}
+  @media (max-width:640px){.seg button{padding:6px 10px;font-size:.86rem}}
+  .seg button{border:0;background:transparent;color:var(--muted);padding:6px 16px;
+    border-radius:7px;font-weight:600;font-size:.9rem}
+  .seg button[aria-pressed="true"]{background:var(--surface);color:var(--ink);box-shadow:var(--shadow)}
+  .seglabel{font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-right:2px}
+  .months{display:flex;flex-wrap:wrap;gap:6px;margin-top:12px}
+  .monthbar{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:9px;padding:7px 12px;font-size:.86rem;font-weight:500;min-height:2.5rem}
+  .monthbar small{color:var(--muted);font-family:"IBM Plex Mono",monospace;margin-left:5px}
+  .monthbar[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .monthbar[aria-pressed="true"] small{color:var(--bg);opacity:.75}
+  .monthbar:disabled{opacity:.38;cursor:default}
+  .txrow{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid var(--line);font-size:.92rem}
+  .txrow:last-child{border-bottom:0}
+  .txrow .m{min-width:0}
+  .txrow .m .dt{color:var(--faint);font-size:.8rem}
+  .txrow .a{font-family:"IBM Plex Mono",monospace;white-space:nowrap}
+  .cat-chip{font-size:.72rem;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:1px 8px;margin-left:7px;white-space:nowrap}
+  .twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  @media (max-width:820px){.twocol{grid-template-columns:1fr}}
+  /* collapsed methodology / notes at the bottom of each tab */
+  details.methodology{margin-top:40px;background:var(--surface);
+    border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
+  details.methodology>summary{cursor:pointer;font-weight:700;font-size:1rem;
+    padding:16px 18px;list-style:none}
+  details.methodology>summary::-webkit-details-marker{display:none}
+  details.methodology>summary::after{content:"›";float:right;color:var(--faint);
+    font-weight:600;transition:transform .15s ease}
+  details.methodology[open]>summary::after{transform:rotate(90deg)}
+  details.methodology>summary:focus-visible{outline:2px solid var(--green);outline-offset:-2px;border-radius:14px}
+  .methodology-body{padding:2px 18px 18px;border-top:1px solid var(--line)}
+  .methodology-body h3{margin:20px 0 6px}
+  .methodology-body h3:first-child{margin-top:14px}
+  .methodology-body .sub,.methodology-body .chartnote{margin-bottom:10px}
+  .methodology-body .card{box-shadow:none}
+  footer{margin-top:44px;padding-top:16px;border-top:1px solid var(--line);
+    color:var(--faint);font-size:.8rem}
+  .bar-click{cursor:pointer}
+  .bar-click:hover rect{opacity:.82}
+  .split-table{margin-top:14px}
+  .split-table td.num,.split-table th.num{white-space:nowrap}
+  .split-table tr.cur td{background:var(--surface2)}
+  .dot{display:inline-block;width:9px;height:9px;border-radius:3px;vertical-align:0;margin-right:5px}
+  @media (max-width:640px){#panel-inc table{font-size:.76rem}#panel-inc th,#panel-inc td{padding:8px 4px}#panel-inc table.yoy td:first-child{max-width:82px}}
+
+  /* ---------- clickable drill-downs ---------- */
+  .clickable{cursor:pointer}
+  .clickable:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .stat.clickable,.catchart.clickable,.liab .card.clickable,.bucket.clickable{transition:border-color .15s ease,background .15s ease}
+  .stat.clickable:hover,.catchart.clickable:hover,.liab .card.clickable:hover{border-color:var(--line2);background:var(--surface2)}
+  .bucket.clickable{border-radius:10px;padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px}
+  .bucket.clickable:hover{background:var(--surface2)}
+  .pf-row.clickable,.lt-row.clickable{border-radius:10px;padding-left:10px;padding-right:10px;margin-left:-10px;margin-right:-10px}
+  .pf-row.clickable:hover,.lt-row.clickable:hover{background:var(--surface2)}
+  .lt-share.clickable{cursor:pointer}
+  .hbar.clickable{border-radius:9px;padding:7px 9px;margin:4px -9px}
+  .hbar.clickable:hover{background:var(--surface2)}
+  .hbar .chev,.txrow .chev{color:var(--faint);font-weight:600;margin-left:7px}
+  tr.clickable:hover td{background:var(--surface2)}
+  td.clickable:hover{background:var(--surface2)}
+  .txrow.clickable{border-radius:8px;padding-left:8px;padding-right:8px;margin-left:-8px;margin-right:-8px}
+  .txrow.clickable:hover{background:var(--surface2)}
+  .cat-chip.clickable:hover{color:var(--ink);border-color:var(--line2)}
+  .catchart .catyear.clickable{border-radius:8px;padding:3px 6px;margin-left:-6px;margin-right:-6px}
+  .catchart .catyear.clickable:hover{background:var(--surface2)}
+  .catchart-more{color:var(--green);font-weight:600;font-size:.86rem;margin-top:11px}
+  button,.clickable{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+  .stat.clickable:active,.catchart.clickable:active,.liab .card.clickable:active,
+  .bucket.clickable:active,.hbar.clickable:active,.txrow.clickable:active,
+  tr.clickable:active td,td.clickable:active{background:var(--green-soft)}
+  .link-btn{background:none;border:0;padding:3px 0;color:inherit;font:inherit;
+    text-align:left;min-height:2rem}
+  .link-btn .chev{color:var(--faint);font-weight:600}
+  td.num .link-btn{text-align:right;font-family:"IBM Plex Mono",monospace;
+    font-variant-numeric:tabular-nums;white-space:nowrap}
+  .hint-btn{display:block;background:none;border:0;padding:5px 0 0;color:var(--green);
+    font-weight:600;font-size:.86rem;text-align:left;min-height:2rem}
+  button.hbar{display:block;width:100%;background:none;border:0;color:inherit;
+    font:inherit;text-align:left}
+  .hbar-track,.hbar-fill{display:block}
+  button.catyear{width:100%;background:none;border:0;color:inherit;font:inherit;
+    text-align:left;min-height:2.5rem}
+  .catyear .track,.catyear .fill{display:block}
+  .catchart-more-btn{display:block;background:none;border:0;padding:6px 0 0;
+    color:var(--green);font-weight:600;font-size:.9rem;text-align:left;min-height:2.25rem}
+  .scrub-open{margin-left:auto;border:1px solid var(--line);background:var(--surface);
+    color:var(--green);border-radius:8px;padding:4px 12px;font-weight:600;
+    font-size:.84rem;min-height:2.25rem;white-space:nowrap}
+  .scrub-open:hover{background:var(--green-soft)}
+  /* ---------- search tab ---------- */
+  .search-head{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap;margin-bottom:6px}
+  .search-head-main{min-width:0;flex:1}
+  .search-head h2{margin-top:2px}
+  .back-btn{border:1px solid var(--line2);background:var(--surface);color:var(--ink);
+    border-radius:10px;padding:9px 16px;font-weight:700;min-height:2.75rem;
+    box-shadow:var(--shadow);white-space:nowrap}
+  .back-btn:hover{background:var(--surface2)}
+  .back-btn:focus-visible,.link-btn:focus-visible,.hint-btn:focus-visible,
+  .catchart-more-btn:focus-visible,.scrub-open:focus-visible,.preset-chip:focus-visible{
+    outline:2px solid var(--green);outline-offset:2px}
+  .preset-chips{display:flex;flex-wrap:wrap;gap:8px;margin:2px 0 14px}
+  .preset-chip{border:1px solid var(--line2);background:var(--surface);color:var(--ink);
+    border-radius:99px;padding:6px 13px;font-size:.85rem;font-weight:500;min-height:2.25rem}
+  .preset-chip:hover{background:var(--surface2)}
+  .preset-chip.clear{color:var(--green);font-weight:700;border-color:var(--green)}
+  .chart-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px 14px;flex-wrap:wrap}
+  .chart-head h3{margin:0}
+  .reset-btn{border:1px solid var(--green);background:var(--surface);color:var(--green);
+    border-radius:8px;padding:5px 12px;font-weight:700;font-size:.84rem;min-height:2.25rem;white-space:nowrap}
+  .reset-btn:hover{background:var(--green-soft)}
+  .reset-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .months + .reset-btn{margin-top:10px}
+  .scrub-actions{margin-left:auto;display:inline-flex;gap:8px;flex-wrap:wrap}
+  .scrub-actions .scrub-open{margin-left:0}
+  .bar-click:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .detail-controls select{max-width:100%}
+  .detail-controls .detail-control-wide{flex:1 1 100%}
+  .detail-controls .seg button{padding:6px 11px}
+  @media (max-width:640px){
+    .search-head{flex-direction:column;gap:8px}
+    .catyear{grid-template-columns:2.6rem 1fr 6.3rem}
+  }
+  @media (max-width:640px){.tabs button{padding:8px 10px;font-size:.9rem}}
+  .detail-open-hint{color:var(--green);font-weight:600;font-size:.8rem;margin-top:7px}
+
+  /* ---------- time-window control + focus ---------- */
+  .tw{background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;box-shadow:var(--shadow);margin:4px 0 6px}
+  .tw-head{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center}
+  .tw-title{font-size:.78rem;font-weight:700;text-transform:uppercase;letter-spacing:.07em;color:var(--muted)}
+  .tw-summary{margin-left:auto;font-weight:600;font-size:.92rem;text-align:right}
+  .tw-modes{margin-top:10px}
+  .tw-sub{margin-top:12px;display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end}
+  .tw-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .tw-field label,.tw-field>span{font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .tw-field select,.tw-field input{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-height:2.75rem;max-width:100%}
+  .tw-field select:focus-visible,.tw-field input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .tw-field select:disabled{opacity:.45;cursor:not-allowed;background:var(--surface2)}
+  .tw-chips{display:flex;flex-wrap:wrap;gap:7px}
+  .tw-chip{border:1px solid var(--line2);background:var(--surface);color:var(--ink);
+    border-radius:99px;padding:6px 14px;font-size:.88rem;font-weight:600;min-height:2.5rem}
+  .tw-chip[aria-pressed="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+  .tw-chip:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .tw-note{flex:1 1 240px;color:var(--muted);font-size:.86rem;padding-bottom:8px}
+  .tw-err{color:var(--neg);font-size:.86rem;font-weight:600;padding-bottom:8px}
+  @media (max-width:640px){
+    .tw{padding:12px}
+    .tw-summary{margin-left:0;text-align:left;flex-basis:100%}
+    .tw-modes{width:100%}
+    .tw-modes button{flex:1 1 0;padding:6px 2px;font-size:.86rem}
+    .tw-field{flex:1 1 42%}
+    .tw-field select,.tw-field input{width:100%;padding:8px 6px;font-size:.9rem}
+    .tw-note{flex-basis:100%;padding-bottom:0}
+  }
+  .break-controls{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin:10px 0 4px}
+  .break-controls .seg button{padding:5px 11px;min-height:2.25rem;font-size:.86rem}
+  .cat-legend{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 2px}
+  .cat-chip-btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:99px;padding:4px 11px 4px 8px;font-size:.82rem;font-weight:500;min-height:2.25rem;
+    display:inline-flex;align-items:center;gap:6px}
+  .cat-chip-btn .dot{margin-right:0}
+  .cat-chip-btn[aria-pressed="false"]{opacity:.38;text-decoration:line-through}
+  .cat-chip-btn:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .overlay-legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:.9rem;margin:10px 0 2px}
+  .overlay-legend button{background:none;border:0;padding:4px 0;color:inherit;font:inherit;font-weight:600;min-height:2.25rem}
+  .overlay-legend button:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .period-bar{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;margin:4px 0 6px}
+  .period-field{display:flex;flex-direction:column;gap:4px;min-width:0}
+  .period-field label{font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .period-field select{font:inherit;font-weight:600;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-height:2.75rem;max-width:100%}
+  .period-field select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .period-note{flex:1 1 220px;color:var(--muted);font-size:.86rem;padding-bottom:9px}
+  .period-field select:disabled{opacity:.45;cursor:not-allowed;background:var(--surface2)}
+  .period-recent{display:flex;flex-direction:column;gap:4px}
+  .period-recent>span{font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .period-recent .seg button{padding:6px 11px;min-height:2.75rem}
+  .period-focus .stat .hint-btn{padding-top:7px}
+  .period-card-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px 14px;flex-wrap:wrap}
+  .period-card-head h3{margin:0}
+  .period-card-head .hint-btn{padding-top:0}
+  .period-breakdown td.num .link-btn{font-weight:700}
+  @media (max-width:640px){.period-recent{flex:1 1 100%}.period-recent .seg{width:100%}
+    .period-recent .seg button{flex:1;padding:6px 4px;font-size:.84rem}}
+  .period-focus{margin:14px 0 30px}
+  .period-focus>h2{margin-top:10px}
+  .period-focus .stats{margin-bottom:14px}
+  .period-breakdown table td:first-child{font-weight:600}
+  .period-share{display:block;height:7px;background:var(--surface2);border-radius:4px;margin-top:6px;min-width:70px}
+  .period-share i{display:block;height:100%;border-radius:4px;background:var(--green)}
+  .period-share i.neg{background:var(--rust)}
+  .period-focus .twocol{margin-top:14px}
+  @media (max-width:640px){
+    .period-field{flex:1 1 30%}
+    .period-field:nth-child(1){flex:1 1 27%}
+    .period-field:nth-child(2){flex:1.12 1 30%}
+    .period-field:nth-child(3){flex:1.28 1 34%}
+    .period-field select{width:100%;padding:8px 4px;font-size:.88rem}
+    .period-note{flex-basis:100%;padding-bottom:0}
+    .period-breakdown table{font-size:.84rem}
+    .period-breakdown th,.period-breakdown td{padding:8px 5px}
+  }
+
+  /* ---------- long-term vs short-term taxable lots ---------- */
+  .lt-stats{display:grid;grid-template-columns:1.15fr 1.15fr .85fr;gap:12px;margin-bottom:14px}
+  .lt-share{display:flex;height:15px;border-radius:7px;overflow:hidden;background:var(--surface2);margin:4px 0 8px}
+  .lt-share .lt{background:var(--green)}
+  .lt-share .st{background:var(--rust)}
+  .lt-share-labels{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;
+    color:var(--muted);font-size:.86rem;margin-bottom:14px}
+  .lt-head,.lt-row{display:grid;grid-template-columns:minmax(160px,1.35fr) repeat(3,minmax(112px,.8fr));
+    gap:8px 18px;align-items:start}
+  .lt-head{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    font-weight:600;padding:2px 0 8px;border-bottom:1px solid var(--line2)}
+  .lt-head .num,.lt-num{text-align:right}
+  .lt-row{padding:11px 0;border-bottom:1px solid var(--line)}
+  .lt-row:last-child{border-bottom:0}
+  .lt-pos{min-width:0}
+  .lt-pos b{font-family:"IBM Plex Mono",monospace;font-size:.98rem}
+  .lt-pos span{display:block;color:var(--muted);font-size:.8rem;line-height:1.35}
+  .lt-mini{display:flex;height:5px;border-radius:3px;overflow:hidden;background:var(--surface2);margin-top:7px;max-width:190px}
+  .lt-mini i{display:block;height:100%}
+  .lt-mini .lt{background:var(--green)} .lt-mini .st{background:var(--rust)}
+  .lt-num{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lt-num small{display:block;font-size:.78rem;margin-top:1px}
+  .lt-k{display:none}
+  .lt-up-head,.lt-up-row{display:grid;grid-template-columns:118px minmax(0,1fr) auto;gap:8px 16px;align-items:start}
+  .lt-up-head{font-size:.74rem;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);
+    font-weight:600;padding:2px 0 8px;border-bottom:1px solid var(--line2)}
+  .lt-up-head .num{text-align:right}
+  .lt-up-row{padding:10px 0;border-bottom:1px solid var(--line)}
+  .lt-up-row:last-child{border-bottom:0}
+  .lt-date{font-weight:600;white-space:nowrap}
+  .lt-date small{display:block;color:var(--muted);font-weight:400;font-size:.78rem}
+  .lt-up-pos{min-width:0}
+  .lt-up-pos b{font-family:"IBM Plex Mono",monospace}
+  .lt-up-pos span{display:block;color:var(--muted);font-size:.8rem;line-height:1.35}
+  @media (max-width:760px){.lt-stats{grid-template-columns:1fr 1fr}.lt-stats .stat:last-child{grid-column:1/-1}}
+  @media (max-width:640px){
+    .lt-card{padding:14px}
+    .lt-head{display:none}
+    .lt-row{grid-template-columns:1fr 1fr;gap:7px 14px;padding:12px 0}
+    .lt-pos{grid-column:1}
+    .lt-total{grid-column:2}
+    .lt-long{grid-column:1;text-align:left}
+    .lt-short{grid-column:2}
+    .lt-k{display:block;font-family:"IBM Plex Sans",sans-serif;font-size:.72rem;font-weight:600;
+      text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin-bottom:2px}
+    .lt-up-head{display:none}
+    .lt-up-row{grid-template-columns:98px minmax(0,1fr) auto;gap:6px 8px}
+    .lt-date{font-size:.88rem}
+    .lt-date small{white-space:normal}
+    .lt-up-row .lt-num{font-size:.88rem}
+  }
+
+  /* ---------- savings tab ---------- */
+  #savings{scroll-margin-top:92px}
+  #savings h3.sav-subhead{font-size:1.08rem;margin:28px 0 4px}
+  .sav-detail{margin-top:12px;padding:12px 14px;background:var(--surface2);
+    border-radius:10px;font-size:.92rem}
+  .sav-detail b{font-weight:700}
+  .sav-cov{display:block;color:var(--est);font-size:.72rem;font-weight:600;line-height:1.3}
+  #savings table td.total{font-weight:700}
+  #savings tr.selected td{background:var(--green-soft)}
+  #savings tr.clickable:focus-visible{outline:2px solid var(--green);outline-offset:-2px}
+
+  .sav-toggles{margin:2px 0 14px}
+  .sav-toggle{border:1.5px solid var(--green);background:var(--green-soft);color:var(--ink);
+    border-radius:99px;padding:7px 16px;font-weight:600;font-size:.92rem;min-height:2.5rem}
+  .sav-toggle[aria-pressed="false"]{border-color:var(--line2);border-style:dashed;
+    background:var(--surface);color:var(--muted)}
+  .sav-toggle:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  #savings .legend span.sav-leg{cursor:pointer;border:1px solid var(--line);border-radius:99px;padding:3px 10px 3px 7px;background:var(--surface)}
+  #savings .legend span.sav-leg[aria-pressed="false"]{opacity:.38;text-decoration:line-through}
+  #savings .legend span.sav-leg:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .stat.dim{opacity:.52}
+  td.dim,th.dim{opacity:.42}
+  .sav-break{margin-top:14px}
+  .sav-break table{font-size:.94rem}
+  .sav-break td:first-child{max-width:none}
+  .sav-break tr.grp td{font-weight:700;padding-top:16px;border-bottom:1px solid var(--line2)}
+  .sav-break tr.grp:first-child td{padding-top:4px}
+  .sav-break tr.sub td{font-weight:700;border-top:1px solid var(--line2)}
+  .sav-break tr.tot td{font-weight:700;background:var(--green-soft)}
+  .sav-break tr.dimrow td,.sav-detail tr.dimrow td{opacity:.45}
+  .sav-detail table{font-size:.9rem;margin-top:8px}
+  .sav-detail td{padding:6px 8px}
+  .sav-detail tr.grp td{font-weight:700;padding-top:12px}
+  .sav-detail tr.sub td{font-weight:700;border-top:1px solid var(--line2)}
+  .sav-detail tr.tot td{font-weight:700}
+  .sav-break tr:not(.grp):not(.sub):not(.tot) td:first-child,
+  .sav-detail tr:not(.grp):not(.sub):not(.tot) td:first-child{padding-left:22px}
+  #savings .sav-break tr.clickable:hover td,#savings .sav-detail tr.clickable:hover td,
+  #savings table.yoy tr.clickable:hover td{background:var(--surface2)}
+  #savings .legend span[data-drill]{cursor:pointer}
+  #savings table.yoy td:first-child{max-width:180px}
+  .tax-table td:first-child{font-weight:600}
+  @media (max-width:640px){
+    #savings table.yoy{font-size:.72rem}
+    #savings table.yoy th,#savings table.yoy td{padding:7px 3px}
+    #savings table.yoy td:first-child{max-width:92px}
+    .tax-table{font-size:.74rem}
+    .tax-table th,.tax-table td{padding:8px 3px}
+    .tax-table td:last-child{max-width:86px}
+    #panel-sp .split-table{font-size:.76rem}
+    #panel-sp .split-table th,#panel-sp .split-table td{padding:8px 4px}
+    .tax-table .cents{display:none}
+  }
+  .showmb{display:none}
+  @media (max-width:640px){
+    /* five tabs share one full-width row */
+    .tabbar-inner{padding:0 12px}
+    .tabs{flex:1 1 100%}
+    .tabs button{flex:1 1 0;padding:8px 2px;font-size:.82rem;white-space:nowrap}
+    #savings{scroll-margin-top:156px}
+    #savings .card.scrollx{padding:12px 10px}
+    #savings table{font-size:.64rem}
+    #savings th,#savings td{padding:7px 0}
+    /* narrow first column only for the year/month grids — the two-column
+       breakdown tables keep the full width for their labels */
+    #savings .scrollx td:first-child{max-width:40px}
+    #savings .cents{display:none}
+    #savings th{white-space:normal}
+    #savings .sav-break{padding:14px}
+    #savings .sav-break table,#savings .sav-detail table{font-size:.88rem}
+    #savings .sav-break td,#savings .sav-detail td{padding:8px 4px}
+    #savings .sav-break td:first-child,#savings .sav-detail td:first-child{
+      max-width:none;padding-right:12px}
+    #savings .sav-break tr:not(.grp):not(.sub):not(.tot) td:first-child,
+    #savings .sav-detail tr:not(.grp):not(.sub):not(.tot) td:first-child{padding-left:16px}
+    #savings .sav-break td.num,#savings .sav-detail td.num{width:1%;white-space:nowrap}
+    .sav-cov{font-size:.64rem}
+    .showmb{display:inline}
+  }
+  @media (max-width:640px){#nw-history .chev{display:none}}
+
+  /* ---------- finance tips tab ---------- */
+  .tip{display:grid;grid-template-columns:2rem 1fr auto;gap:4px 14px;
+    padding:15px 0;border-bottom:1px solid var(--line);align-items:start}
+  .tip:last-child{border-bottom:0;padding-bottom:2px}
+  .tip:first-child{padding-top:2px}
+  .tip-rank{font-family:"IBM Plex Mono",monospace;font-weight:600;color:var(--faint);
+    font-size:1.05rem;padding-top:1px}
+  .tip h3{margin:0 0 3px}
+  .tip p{margin:0;color:var(--muted);font-size:.92rem;max-width:66ch}
+  .tip p b{color:var(--ink);font-weight:600}
+  .tip-impact{font-family:"IBM Plex Mono",monospace;font-variant-numeric:tabular-nums;
+    font-weight:600;color:var(--green);background:var(--green-soft);
+    border-radius:99px;padding:3px 12px;font-size:.85rem;white-space:nowrap;margin-top:2px}
+  .tip-impact.flat{color:var(--muted);background:var(--surface2)}
+  .tip-done{color:var(--green);font-weight:700}
+  @media (max-width:640px){
+    .tabs button{font-size:.76rem;padding:8px 1px}
+    .tip{grid-template-columns:1.6rem 1fr}
+    .tip-impact{grid-column:2;justify-self:start;margin-top:7px}
+  }
+
+  /* ---------- detail overlay ---------- */
+  body.detail-lock{overflow:hidden}
+  #detail-overlay{position:fixed;inset:0;z-index:60;width:100vw;height:100dvh}
+  @media (max-width:640px){
+    #panel-sp table.yoy{font-size:.74rem}
+    #panel-sp table.yoy th,#panel-sp table.yoy td{padding:7px 3px}
+    #panel-sp table.yoy td:first-child{max-width:72px}
+  }
+  .detail-backdrop{position:absolute;inset:0;background:rgba(10,12,14,.52)}
+  .detail-sheet{position:relative;background:var(--bg);color:var(--ink);
+    width:min(1040px,calc(100vw - 40px));max-width:100vw;height:calc(100dvh - 40px);margin:20px auto;overflow-y:auto;overflow-x:hidden;
+    border:1px solid var(--line);border-radius:18px;box-shadow:0 18px 55px rgba(0,0,0,.28);
+    padding:0 20px 34px;overscroll-behavior:contain}
+  .detail-head{position:sticky;top:0;z-index:3;background:var(--bg);
+    display:flex;align-items:flex-start;gap:12px;padding:18px 0 13px;
+    border-bottom:1px solid var(--line);margin-bottom:16px}
+  .detail-head-main{min-width:0;flex:1}
+  .detail-title{font-size:1.45rem;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:0;overflow-wrap:anywhere}
+  .detail-subtitle{color:var(--muted);font-size:.9rem;margin:4px 0 0;max-width:76ch}
+  .detail-nav{display:flex;gap:8px;flex-shrink:0}
+  .detail-nav button{border:1px solid var(--line);background:var(--surface);color:var(--ink);
+    border-radius:9px;padding:7px 13px;font-weight:600;min-height:2.5rem}
+  .detail-nav button:hover{background:var(--surface2)}
+  .detail-nav button:focus-visible,.detail-controls select:focus-visible,.detail-controls input:focus-visible{
+    outline:2px solid var(--green);outline-offset:2px}
+  .detail-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:14px}
+  .detail-controls{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:end;
+    background:var(--surface);border:1px solid var(--line);border-radius:14px;
+    padding:14px 16px;box-shadow:var(--shadow);margin-bottom:14px}
+  .detail-control{display:flex;flex-direction:column;gap:5px;min-width:0}
+  .detail-controls .seg{max-width:100%}
+  .detail-stats .stat{min-width:0;overflow-wrap:anywhere}
+  .detail-section,.detail-section .card{min-width:0}
+  .detail-control label{font-size:.74rem;font-weight:600;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+  .detail-controls select,.detail-controls input{font:inherit;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line2);border-radius:9px;padding:7px 10px;min-height:2.5rem}
+  .detail-controls input{min-width:min(220px,72vw)}
+  .detail-section{margin-top:14px}
+  .detail-section h3{margin-bottom:4px}
+  .detail-section .sub{margin-bottom:10px}
+  .chart-head.list-head{align-items:center}
+  .list-sort{display:flex;align-items:center;gap:8px;min-width:0}
+  .list-sort label{font-size:.74rem;font-weight:600;text-transform:uppercase;
+    letter-spacing:.06em;color:var(--muted);white-space:nowrap}
+  .list-sort select{font:inherit;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line2);border-radius:9px;padding:7px 10px;
+    min-height:2.5rem;max-width:100%}
+  .list-sort select:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  @media (max-width:640px){
+    .list-sort{flex:1 1 100%;flex-direction:column;align-items:stretch;gap:5px}
+    .list-sort select{width:100%;min-width:0}
+  }
+  .detail-tx .txrow{align-items:flex-start}
+  .detail-empty{color:var(--muted);padding:18px 2px}
+  .detail-actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+  .detail-actions button{border:1px solid var(--line);background:var(--surface);color:var(--green);
+    border-radius:9px;padding:8px 14px;font-weight:600;min-height:2.5rem}
+  .detail-actions button:hover{background:var(--green-soft)}
+  @media (max-width:760px){
+    .detail-sheet{width:100vw;height:100dvh;margin:0;border:0;border-radius:0;padding:0 14px 28px;
+      padding-bottom:max(28px,env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+    .detail-head{padding-top:14px}
+    .detail-title{font-size:1.25rem}
+    .detail-nav button{padding:7px 10px}
+    .detail-stats{grid-template-columns:1fr 1fr}
+    .detail-controls{align-items:stretch}
+    .detail-control{flex:1 1 140px}
+    .detail-control:first-child,.detail-control:last-child{flex-basis:100%}
+    .detail-controls select,.detail-controls input{width:100%;min-width:0}
+  }
+  /* demo label + search inputs (same visual language) */
+  .demo-tag{display:inline-block;font-size:.68rem;font-weight:700;letter-spacing:.06em;
+    text-transform:uppercase;color:var(--rust);background:var(--rust-soft);
+    border-radius:99px;padding:2px 9px;vertical-align:2px;margin-left:8px;white-space:nowrap}
+  .search-input{font:inherit;color:var(--ink);background:var(--surface);
+    border:1px solid var(--line2);border-radius:10px;padding:8px 12px;min-height:2.75rem;
+    width:100%;max-width:420px}
+  .search-input:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+  .txlist-head{display:flex;justify-content:space-between;align-items:center;
+    gap:8px 14px;flex-wrap:wrap;margin-bottom:6px}
+  .txlist-head h3{margin:0}
+  @media (max-width:640px){
+    table{font-size:.76rem}
+    th,td{padding:7px 4px}
+    td.num,th.num{white-space:normal;overflow-wrap:anywhere}
+    table.yoy td:first-child{max-width:76px}
+    .card{padding:14px}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none !important}}
+</style>
+</head>
+<body>
+<div class="tabbar">
+  <div class="tabbar-inner">
+    <div class="wordmark">Finance Tracker<span class="demo-tag">Demo · fake data</span>
+      <small>Snapshot: October 31, 2025 · invented household, accounts &amp; figures</small>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Finance tracker sections">
+      <button role="tab" id="tab-nw" aria-selected="true" data-tab="nw">Net Worth</button>
+      <button role="tab" id="tab-sav" aria-selected="false" data-tab="sav">Savings</button>
+      <button role="tab" id="tab-sp" aria-selected="false" data-tab="sp">Spending</button>
+      <button role="tab" id="tab-inc" aria-selected="false" data-tab="inc">Income</button>
+      <button role="tab" id="tab-tips" aria-selected="false" data-tab="tips">Finance Tips</button>
+      <button role="tab" id="tab-search" aria-selected="false" data-tab="search">Search</button>
+    </nav>
+  </div>
+</div>
+<div class="wrap">
+<main>
+  <section id="panel-nw" role="tabpanel" aria-labelledby="tab-nw"></section>
+  <section id="panel-sav" role="tabpanel" aria-labelledby="tab-sav" hidden></section>
+  <section id="panel-sp" role="tabpanel" aria-labelledby="tab-sp" hidden></section>
+  <section id="panel-inc" role="tabpanel" aria-labelledby="tab-inc" hidden></section>
+  <section id="panel-tips" role="tabpanel" aria-labelledby="tab-tips" hidden></section>
+  <section id="panel-search" role="tabpanel" aria-labelledby="tab-search" hidden></section>
+</main>
+<footer>
+  Finance Tracker Demo — a demonstration page. Jordan Ellis, every account, institution,
+  merchant, and dollar figure on this page is invented; nothing here describes a real person.
+  Figures are as of October 31, 2025 and reconcile across tabs by construction.
+</footer>
+</div>
+<div id="seg-tooltip" role="status" aria-hidden="true"></div>
+<div id="detail-root"></div>
+<script>
+"use strict";
+/* ============================================================
+   Finance Tracker Demo — design showcase with entirely fake data.
+   Jordan Ellis (41, public librarian, Minneapolis) is invented,
+   as are every institution, account, merchant, and figure.
+   The dataset is generated deterministically below so that every
+   tab reconciles: net-worth change = saved + market growth,
+   saved = earned income - spending - coverage-year taxes.
+   ============================================================ */
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2=n=>Math.round(n*100)/100;
+function fmt(n){const neg=n<0,a=Math.abs(n);return (neg?"−$":"$")+a.toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});}
+function fmt0(n){const neg=n<0,a=Math.abs(Math.round(n));return (neg?"−$":"$")+a.toLocaleString("en-US");}
+function fmtSigned(n){return (n>0?"+":n<0?"−":"")+fmt0(Math.abs(n)).replace("−","");}
+function fmtK(n){const neg=n<0,a=Math.abs(n);let s=a>=1000?"$"+(a/1000).toFixed(a>=10000?0:1).replace(/\.0$/,"")+"k":"$"+Math.round(a);return neg?"−"+s:s;}
+function pct(part,whole){return whole? (100*part/whole).toFixed(1)+"%":"—";}
+const MONTHS=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
+const MONTHS_FULL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+const iso=(y,m,d)=>y+"-"+String(m).padStart(2,"0")+"-"+String(d).padStart(2,"0");
+const monthEnd=(y,m)=>new Date(Date.UTC(y,m,0)).getUTCDate();
+const parseD=s=>{const[a,b,c]=s.split("-").map(Number);return{y:a,m:b,d:c};};
+function shortDate(s){const p=parseD(s);return MONTHS[p.m-1]+" "+p.d+", "+p.y;}
+function monthLabel(y,m){return MONTHS[m-1]+" "+y;}
+/* seeded RNG so the demo is identical on every load */
+function mulberry32(seed){return function(){seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
+const rng=mulberry32(771201);
+const rand=(lo,hi)=>lo+rng()*(hi-lo);
+const pick=a=>a[Math.floor(rng()*a.length)];
+
+/* ---------- invented household parameters ---------- */
+const SNAPSHOT="2025-10-31", FIRST="2022-01-01";
+const YEARS=[2022,2023,2024,2025];
+const SALARY={2022:63800,2023:66100,2024:69400,2025:71900};      /* gross, per year */
+const RENT={2022:1175,2023:1225,2024:1275,2025:1325};
+const CONTRIB_RATE=0.09, MATCH_RATE=0.04;                          /* 403(b) employee / employer */
+const START_NW=58400;                                              /* Dec 31, 2021 */
+/* invented monthly portfolio returns (a bond-heavy librarian portfolio) */
+const RET={
+ 2022:[-.021,-.014,-.006,-.028,-.004,-.037,.031,-.018,-.041,.044,.052,-.026],
+ 2023:[.017,.002,.009,.007,.001,.022,.015,-.009,-.012,.003,.031,.021],
+ 2024:[.008,.022,.014,.017,-.004,.017,.005,.011,.009,.002,.027,.006],
+ 2025:[-.002,.007,.004,.010,.014,.017,.008,.009,.005,.006]};
+/* stylized S&P 500 total returns for the counterfactual (approximate, public index) */
+const SP_RET={
+ 2022:[-.052,-.030,.036,-.088,.001,-.084,.091,-.041,-.092,.079,.054,-.057],
+ 2023:[.062,-.024,.031,.015,.004,.065,.031,-.017,-.049,-.022,.091,.045],
+ 2024:[.016,.052,.031,-.041,.048,.035,.011,.023,.021,-.009,.059,-.025],
+ 2025:[-.026,-.013,-.057,.006,.062,.050,.022,.019,.035,.023]};
+const PALETTE=["#0e6b4f","#2f5d8a","#9a7414","#b04a24","#6d4a7a","#3d7a8a","#a63d5c","#5d7a2f","#8a5a2f","#4a5a8a","#7a7a3d","#93502f","#2f8a6b","#5a4a7a"];
+const CAT_COLORS={"Housing":"#2f5d8a","Groceries":"#0e6b4f","Dining out":"#b04a24","Transport":"#3d7a8a",
+ "Utilities":"#9a7414","Health":"#a63d5c","Books & media":"#6d4a7a","Travel":"#5d7a2f","Giving":"#93502f",
+ "Household":"#8a5a2f","Personal":"#4a5a8a","Subscriptions":"#7a7a3d","Fees & other":"#8a919b"};
+const INC_COLORS={"Salary":"#0e6b4f","Employer match":"#3d7a8a","Freelance editing":"#9a7414",
+ "Interest & dividends":"#6d4a7a","Other income":"#b04a24"};
+const SAV_COLORS={"Locked savings":"#2f5d8a","Other savings":"#0e6b4f"};
+const YEAR_COLORS={2022:"#8a919b",2023:"#9a7414",2024:"#2f5d8a",2025:"#0e6b4f"};
+
+/* ---------- generate transactions ---------- */
+const TX=[]; let txId=0;
+function addTx(date,kind,name,category,source,amount,extra){
+  TX.push(Object.assign({id:txId++,date,kind,name,category,source,amount:r2(amount)},extra||{}));
+}
+const SPEND_PLAN=[
+ ["Groceries",["North Loop Market","Lakewood Co-op Grocery","Fulton Street Foods","Harvest Basket"],5,38,118],
+ ["Dining out",["Café Aster","Noodle & Pine","The Reading Room Café","Saffron Table","Bakery on Nicollet"],4,13,46],
+ ["Transport",["Metro Transit pass","City Bike Share","Northside Bike Repair"],2,18,74],
+ ["Utilities",["Northern Light Electric","City Water & Sewer","Prairie Fiber Internet","Mobile plan — Northstar Wireless"],4,38,112],
+ ["Health",["Lakewood Pharmacy","North Clinic copay","Dental — Riverbend Dental"],1,18,95],
+ ["Books & media",["Chapter & Verse Books","Used books — Half Moon Books","Magazine subscription"],2,12,58],
+ ["Household",["Hardware — Cedar Avenue","Home goods — Marigold & Co."],1,16,84],
+ ["Personal",["Haircut — Studio Fern","Winter gear — North Trail Outfitters"],1,22,96],
+ ["Subscriptions",["Music streaming","News subscription","Cloud storage"],3,6,17],
+ ["Giving",["Friends of the Library","Community food shelf","Public radio membership"],1,25,75],
+];
+for(const y of YEARS){
+  const lastM = y===2025?10:12;
+  for(let m=1;m<=lastM;m++){
+    const dim=monthEnd(y,m);
+    /* salary: two paychecks; gross income + withholding taxes + 403(b) contribution */
+    for(const pd of [15,dim]){
+      const gross=SALARY[y]/24, date=iso(y,m,pd);
+      addTx(date,"income","Paycheck — City Library System","Salary","Lakewood checking",gross);
+      addTx(date,"tax","Federal withholding","Federal tax","Payroll withholding",gross*0.104,{coverageYear:y});
+      addTx(date,"tax","State withholding","State tax","Payroll withholding",gross*0.046,{coverageYear:y});
+      addTx(date,"tax","Social Security & Medicare","Payroll tax","Payroll withholding",gross*0.0765,{coverageYear:y});
+      addTx(date,"contribution","403(b) contribution (9%)","Locked savings","Northstar 403(b)",gross*CONTRIB_RATE);
+    }
+    addTx(iso(y,m,dim),"income","Employer 403(b) match (4%)","Employer match","Northstar 403(b)",SALARY[y]/12*MATCH_RATE);
+    if(rng()<0.62) addTx(iso(y,m,Math.floor(rand(6,26))),"income","Freelance copy-editing","Freelance editing","Lakewood checking",rand(160,640));
+    if(m%3===0) addTx(iso(y,m,dim),"income","Dividends & interest","Interest & dividends","Harborline brokerage",rand(85,310));
+    /* April tax settlement for the prior coverage year */
+    if(m===4&&y>2022){const settle=rand(-420,260);
+      addTx(iso(y,4,14),"tax",settle>=0?"State refund":"Balance due — federal",settle>=0?"State tax":"Federal tax","Lakewood checking",-settle,{coverageYear:y-1,settlement:true});}
+    /* spending */
+    addTx(iso(y,m,1),"spending","Rent — one-bedroom, Whittier","Housing","Lakewood checking",RENT[y]);
+    if(m===1||m===7) addTx(iso(y,m,9),"spending","Renter's insurance","Housing","Lakewood checking",118);
+    for(const[cat,merchants,n,lo,hi]of SPEND_PLAN){
+      const count=Math.max(1,Math.round(n*rand(0.6,1.5)));
+      for(let i=0;i<count;i++)
+        addTx(iso(y,m,Math.floor(rand(1,dim+1))),"spending",pick(merchants),cat,
+              rng()<0.72?"Lakewood Visa":"Lakewood checking",rand(lo,hi));
+    }
+    if(m===8) addTx(iso(y,8,Math.floor(rand(8,20))),"spending","Trip — train & lodging","Travel","Lakewood Visa",rand(420,780));
+    if(m===12) addTx(iso(y,12,Math.floor(rand(10,22))),"spending","Holiday travel","Travel","Lakewood Visa",rand(260,520));
+    if(rng()<0.3) addTx(iso(y,m,Math.floor(rand(3,27))),"spending","Miscellaneous","Fees & other","Lakewood checking",rand(6,34));
+  }
+}
+TX.sort((a,b)=>a.date<b.date?-1:a.date>b.date?1:a.id-b.id);
+
+/* ---------- derived monthly series ---------- */
+function inRange(date,from,to){return date>=from&&date<=to;}
+function sumTx(kind,from,to,filter){let s=0;for(const t of TX)if(t.kind===kind&&inRange(t.date,from,to)&&(!filter||filter(t)))s+=t.amount;return r2(s);}
+const EARNED_CATS=["Salary","Employer match","Freelance editing"];
+function earnedIn(from,to){return sumTx("income",from,to,t=>EARNED_CATS.includes(t.category));}
+function spendingIn(from,to){return sumTx("spending",from,to);}
+/* taxes by coverage year, spread evenly across that year's months */
+const TAX_BY_YEAR={};
+for(const y of YEARS) TAX_BY_YEAR[y]=r2(TX.filter(t=>t.kind==="tax"&&t.coverageYear===y).reduce((s,t)=>s+t.amount,0));
+function taxesIn(from,to){
+  /* coverage-year taxes spread evenly: per month, prorated by days in range */
+  let s=0;const a=parseD(from),b=parseD(to);
+  const dayMs=86400000, t0=Date.UTC(a.y,a.m-1,a.d), t1=Date.UTC(b.y,b.m-1,b.d);
+  for(let y=a.y;y<=b.y;y++){const months=y===2025?10:12,perMonth=TAX_BY_YEAR[y]/months;
+    for(let m=1;m<=months;m++){const dim=monthEnd(y,m);
+      const ms=Date.UTC(y,m-1,1),me=Date.UTC(y,m-1,dim);
+      const overlap=Math.max(0,(Math.min(me,t1)-Math.max(ms,t0))/dayMs+1);
+      if(overlap>0)s+=perMonth*overlap/dim;}}
+  return r2(s);
+}
+function lockedIn(from,to){return r2(sumTx("contribution",from,to)+sumTx("income",from,to,t=>t.category==="Employer match"));}
+function savedIn(from,to){return r2(earnedIn(from,to)-spendingIn(from,to)-taxesIn(from,to));}
+
+/* monthly snapshots: NW change = saved that month + market growth */
+const SNAPS=[{date:"2021-12-31",nw:START_NW,saved:0,growth:0,sp:START_NW}];
+for(const y of YEARS){const lastM=y===2025?10:12;
+  for(let m=1;m<=lastM;m++){
+    const from=iso(y,m,1),to=iso(y,m,monthEnd(y,m)),prev=SNAPS[SNAPS.length-1];
+    const saved=savedIn(from,to),growth=r2(prev.nw*RET[y][m-1]);
+    const sp=r2((prev.sp+saved)*(1+SP_RET[y][m-1]));
+    SNAPS.push({date:to,y,m,nw:r2(prev.nw+saved+growth),saved,growth,sp});
+  }}
+const NW_NOW=SNAPS[SNAPS.length-1].nw;
+function snapAt(y,m){return SNAPS.find(s=>s.y===y&&s.m===m);}
+function yearAgg(y){
+  const from=iso(y,1,1),to=y===2025?SNAPSHOT:iso(y,12,31);
+  const start=y===2022?START_NW:snapAt(y-1,12).nw, end=y===2025?NW_NOW:snapAt(y,12).nw;
+  const putIn=savedIn(from,to);
+  return{y,from,to,start,end,putIn,growth:r2(end-start-putIn),gain:r2(end-start),
+    earned:earnedIn(from,to),spending:spendingIn(from,to),taxes:TAX_BY_YEAR[y],
+    locked:lockedIn(from,to),other:r2(putIn-lockedIn(from,to)),
+    spEnd:y===2025?SNAPS[SNAPS.length-1].sp:snapAt(y,12).sp,
+    spStart:y===2022?START_NW:snapAt(y-1,12).sp};
+}
+const YEAR_AGG=YEARS.map(yearAgg);
+
+/* ---------- accounts, holdings, liabilities at the snapshot ---------- */
+const CARD_BAL=612.40, STUDENT_LOAN=0;
+const TOTAL_ASSETS=r2(NW_NOW+CARD_BAL);
+function allocate(total,shares){ /* shares sum to 1; largest absorbs rounding */
+  const out=shares.map(s=>r2(total*s));const diff=r2(total-out.reduce((a,b)=>a+b,0));
+  out[out.indexOf(Math.max(...out))]=r2(out[out.indexOf(Math.max(...out))]+diff);return out;
+}
+const ACCT_DEFS=[
+ ["Northstar 403(b)","403(b) · Northstar Retirement — target-date 2050 fund",0.412,"retirement"],
+ ["Harborline Roth IRA","Roth IRA · Harborline Securities",0.176,"roth"],
+ ["Harborline brokerage","Taxable brokerage · Harborline Securities",0.148,"taxable"],
+ ["Lakewood savings","High-yield savings · Lakewood Federal Credit Union",0.118,"cash"],
+ ["TreasuryDirect I Bonds","Series I savings bonds · TreasuryDirect",0.071,"ibonds"],
+ ["Lakewood checking","Checking · Lakewood Federal Credit Union",0.045,"cash"],
+ ["Lakewood CD ladder","Two 12-month CDs · Lakewood Federal Credit Union",0.030,"cash"]];
+const acctAmts=allocate(TOTAL_ASSETS,ACCT_DEFS.map(a=>a[2]));
+const ACCOUNTS=ACCT_DEFS.map((a,i)=>({name:a[0],detail:a[1],kind:a[3],amt:acctAmts[i],color:PALETTE[i]}));
+const acctByKind=k=>ACCOUNTS.filter(a=>a.kind===k).reduce((s,a)=>s+a.amt,0);
+const CASH_TOTAL=acctByKind("cash"), TAXABLE=acctByKind("taxable"),
+      ROTH=acctByKind("roth"), RETIRE=acctByKind("retirement"), IBONDS=acctByKind("ibonds");
+const INVESTED=r2(TOTAL_ASSETS-CASH_TOTAL);
+const HOLD_DEFS=[
+ ["Target-date 2050 fund","403(b) core holding",0.398],
+ ["US total market index","Roth IRA + brokerage",0.221],
+ ["International stock index","Roth IRA",0.094],
+ ["US bond index","Brokerage",0.068],
+ ["Series I savings bonds","TreasuryDirect",0.066],
+ ["Cash & equivalents","Checking, savings, CDs, settlement funds",0.089],
+ ["REIT index","Roth IRA",0.027],
+ ["TIPS index","403(b)",0.019],
+ ["Small-cap value index","Brokerage",0.018]];
+const holdAmts=allocate(INVESTED+CASH_TOTAL,HOLD_DEFS.map(h=>h[2]));
+const HOLDINGS=HOLD_DEFS.map((h,i)=>({name:h[0],detail:h[1],amt:holdAmts[i],color:PALETTE[i]}));
+/* top holdings pie: top 6 + residual so shares sum to the real total */
+const TOP_HOLDINGS=(()=>{const top=HOLDINGS.slice(0,6);
+  const rest=r2(HOLDINGS.reduce((s,h)=>s+h.amt,0)-top.reduce((s,h)=>s+h.amt,0));
+  return top.concat([{name:"All other holdings",detail:HOLDINGS.slice(6).map(h=>h.name).join(", "),amt:rest,color:"#8a919b",residual:true}]);})();
+
+/* after-tax / penalty-free model (invented basis figures) */
+const ROTH_BASIS=24150, TAXABLE_BASIS=r2(TAXABLE*0.78), IBOND_INTEREST=r2(IBONDS*0.11);
+const AFTER_TAX_BUCKETS=[
+ {name:"Cash, savings & CDs",detail:"Already after-tax; no haircut.",pre:CASH_TOTAL,tax:0,penalty:0},
+ {name:"Taxable brokerage",detail:"15% long-term capital-gains tax on the gain above basis ("+fmt0(TAXABLE_BASIS)+" basis).",
+  pre:TAXABLE,tax:r2((TAXABLE-TAXABLE_BASIS)*0.15),penalty:0},
+ {name:"Series I savings bonds",detail:"Federal tax on accrued interest; no state tax.",
+  pre:IBONDS,tax:r2(IBOND_INTEREST*0.22),penalty:0},
+ {name:"Roth IRA",detail:"Contributions ("+fmt0(ROTH_BASIS)+") come out free; earnings are taxed + 10% early-withdrawal penalty at 41.",
+  pre:ROTH,tax:r2(Math.max(0,ROTH-ROTH_BASIS)*0.22),penalty:r2(Math.max(0,ROTH-ROTH_BASIS)*0.10)},
+ {name:"Northstar 403(b)",detail:"Pre-tax balance: income tax + 10% early-withdrawal penalty if fully withdrawn at 41.",
+  pre:RETIRE,tax:r2(RETIRE*0.22),penalty:r2(RETIRE*0.10)}];
+const HAIRCUT=r2(AFTER_TAX_BUCKETS.reduce((s,b)=>s+b.tax+b.penalty,0));
+const SOLD_TODAY=r2(NW_NOW-HAIRCUT);
+const PF_ROWS=[
+ {name:"Cash, savings, CDs & checking",detail:"Immediately available, already after-tax.",amt:CASH_TOTAL},
+ {name:"Taxable brokerage, after capital-gains tax",detail:"Sell and pay the estimated 15% gains tax.",amt:r2(TAXABLE-(TAXABLE-TAXABLE_BASIS)*0.15)},
+ {name:"Series I bonds, after federal tax on interest",detail:"Past the 12-month lockup; redeemable any time.",amt:r2(IBONDS-IBOND_INTEREST*0.22)},
+ {name:"Roth IRA contribution basis",detail:"Contributions can be withdrawn any time without tax or penalty.",amt:ROTH_BASIS},
+ {name:"Minus credit-card balance",detail:"Lakewood Visa balance at the snapshot.",amt:-CARD_BAL}];
+const PENALTY_FREE=r2(PF_ROWS.reduce((s,r)=>s+r.amt,0));
+
+/* ---------- chart helpers (axes start at $0, clean 1/2/2.5/5 ticks) ---------- */
+function niceAxis(maxVal,minVal){
+  minVal=minVal||0; if(maxVal<=minVal)maxVal=minVal+1;
+  const span=maxVal-minVal,raw=span/4,mag=Math.pow(10,Math.floor(Math.log10(raw)));
+  const norm=raw/mag,step=(norm<=1?1:norm<=2?2:norm<=2.5?2.5:norm<=5?5:10)*mag;
+  const lo=minVal>=0?0:Math.floor(minVal/step)*step;
+  const hi=Math.ceil(maxVal/step)*step, ticks=[];
+  for(let v=lo;v<=hi+step*0.001;v+=step)ticks.push(r2(v));
+  return{lo,hi:Math.max(hi,lo+step),ticks,step};
+}
+function tipAttr(name,amt,extra){return ' data-tip="'+esc(name)+"|"+esc(typeof amt==="number"?fmt(amt):amt)+(extra?"|"+esc(extra):"")+'"';}
+function axisSvg(ax,X,Y,W){
+  return ax.ticks.map(v=>'<line class="grid" x1="'+X+'" x2="'+(X+W)+'" y1="'+Y(v)+'" y2="'+Y(v)+'"/>'+
+    '<text class="axis" x="'+(X-7)+'" y="'+(Y(v)+4)+'" text-anchor="end">'+fmtK(v)+'</text>').join("");
+}
+function pieChart(items,total,onClickAttr){
+  const cx=170,cy=170,R=158;let a0=-Math.PI/2,out="";
+  for(const it of items){
+    const frac=total?it.amt/total:0,a1=a0+frac*Math.PI*2;
+    if(frac>0.0005){
+      const x0=cx+R*Math.cos(a0),y0=cy+R*Math.sin(a0),x1=cx+R*Math.cos(a1),y1=cy+R*Math.sin(a1);
+      const large=frac>0.5?1:0;
+      out+='<path class="pie-slice" tabindex="0" role="button" aria-label="'+esc(it.name+" "+fmt(it.amt))+'" fill="'+it.color+'" '+
+        (onClickAttr?onClickAttr(it):"")+tipAttr(it.name,it.amt,pct(it.amt,total)+" of total")+
+        ' d="M'+cx+" "+cy+" L"+x0.toFixed(1)+" "+y0.toFixed(1)+" A"+R+" "+R+" 0 "+large+" 1 "+x1.toFixed(1)+" "+y1.toFixed(1)+' Z"/>';
+      if(frac>=0.045){const mid=(a0+a1)/2,tx=cx+R*0.66*Math.cos(mid),ty=cy+R*0.66*Math.sin(mid);
+        out+='<text class="pie-pct" x="'+tx.toFixed(1)+'" y="'+(ty+4).toFixed(1)+'" text-anchor="middle">'+pct(it.amt,total)+'</text>';}
+    }
+    a0=a1;
+  }
+  return '<svg class="pie" viewBox="0 0 340 340" role="img">'+out+'</svg>';
+}
+function pieLegend(items,total,onClickAttr){
+  return '<div class="pie-legend">'+items.map(it=>
+    '<button class="pie-row" '+(onClickAttr?onClickAttr(it):"")+'>'+
+    '<span class="pie-dot" style="background:'+it.color+'"></span>'+
+    '<span class="pie-nm">'+esc(it.name)+(it.detail?' <small>· '+esc(it.detail)+'</small>':"")+'</span>'+
+    '<span class="pie-vl">'+fmt(it.amt)+' <span class="pie-share">'+pct(it.amt,total)+'</span><span class="chev">›</span></span></button>'
+  ).join("")+'</div>';
+}
+function hbars(rows,maxVal,clickAttr){
+  const max=maxVal||Math.max(...rows.map(r=>Math.abs(r.amt)),1);
+  return rows.map(r=>{
+    const inner='<span class="hbar-top"><span class="nm">'+esc(r.name)+(r.detail?' <small>'+esc(r.detail)+'</small>':"")+'</span>'+
+      '<span class="vl">'+(r.display||fmt0(r.amt))+(clickAttr?'<span class="chev">›</span>':"")+'</span></span>'+
+      '<span class="hbar-track"><span class="hbar-fill" style="display:block;width:'+Math.min(100,100*Math.abs(r.amt)/max).toFixed(1)+'%;background:'+(r.color||"var(--green)")+'"'+
+      tipAttr(r.name,r.amt,r.tipExtra||"")+'></span></span>';
+    return clickAttr?'<button class="hbar clickable" '+clickAttr(r)+'>'+inner+'</button>'
+                    :'<div class="hbar">'+inner+'</div>';
+  }).join("");
+}
+
+/* line chart with tap/drag scrubbing; series:[{name,color,points:[{x(label),y,meta}]}] */
+function lineChart(id,series,opts){
+  opts=opts||{};const W=960,H=opts.height||300,padL=58,padR=14,padT=14,padB=30;
+  const iw=W-padL-padR,ih=H-padT-padB;
+  const allY=series.flatMap(s=>s.points.map(p=>p.y));
+  const ax=niceAxis(Math.max(...allY,0),Math.min(...allY,0));
+  const n=Math.max(...series.map(s=>s.points.length));
+  const X=i=>padL+(n<=1?iw/2:iw*i/(n-1)), Y=v=>padT+ih*(1-(v-ax.lo)/(ax.hi-ax.lo));
+  let svg='<svg class="chart" viewBox="0 0 '+W+" "+H+'" data-chart="'+id+'" role="img">';
+  svg+=axisSvg(ax,padL,Y,iw);
+  if(ax.lo<0)svg+='<line x1="'+padL+'" x2="'+(padL+iw)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line2)" stroke-width="1.5"/>';
+  const labels=series[0].points.map(p=>p.x);
+  const every=Math.ceil(n/9);
+  labels.forEach((lb,i)=>{if(i%every===0||i===n-1)
+    svg+='<text class="axis" x="'+X(i)+'" y="'+(H-8)+'" text-anchor="middle">'+esc(lb)+'</text>';});
+  series.forEach((s,si)=>{
+    const d=s.points.map((p,i)=>(i?"L":"M")+X(i).toFixed(1)+" "+Y(p.y).toFixed(1)).join(" ");
+    svg+='<path data-series="'+si+'" d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="'+(s.width||2.4)+
+      '" stroke-linejoin="round" stroke-linecap="round"'+(s.dash?' stroke-dasharray="6 5"':"")+'/>';
+    if(opts.dots)s.points.forEach((p,i)=>{svg+='<circle data-series="'+si+'" cx="'+X(i)+'" cy="'+Y(p.y)+'" r="3.2" fill="'+s.color+'"/>';});
+  });
+  svg+='<line class="scrub-line" data-scrub-line x1="0" x2="0" y1="'+padT+'" y2="'+(padT+ih)+'" hidden/>';
+  series.forEach((s,si)=>{svg+='<circle data-scrub-dot="'+si+'" r="5" fill="'+s.color+'" stroke="var(--surface)" stroke-width="2" hidden/>';});
+  svg+='</svg>';
+  return{html:'<div class="chartbox" tabindex="0" data-chartbox="'+id+'">'+
+      '<div class="scrub-readout" data-readout="'+id+'"></div>'+svg+'</div>',
+    geom:{W,H,padL,padR,iw,n,X,Y}};
+}
+/* attach scrub behaviour; onPick(index, seriesIdx|null) customises readout */
+const CHARTS={};
+function wireScrub(id,series,geom,readoutHtml,onClickPoint){
+  const box=document.querySelector('[data-chartbox="'+id+'"]');if(!box)return;
+  const svg=box.querySelector("svg"),readout=box.querySelector("[data-readout]");
+  const line=svg.querySelector("[data-scrub-line]");
+  const dots=[...svg.querySelectorAll("[data-scrub-dot]")];
+  const paths=[...svg.querySelectorAll("path[data-series]")];
+  let cur=-1;
+  function show(i,focusSi){
+    cur=i;const x=geom.X(i);
+    line.removeAttribute("hidden");line.setAttribute("x1",x);line.setAttribute("x2",x);
+    series.forEach((s,si)=>{const p=s.points[i];const dot=dots[si];
+      if(!p){dot.setAttribute("hidden","");return;}
+      dot.removeAttribute("hidden");dot.setAttribute("cx",x);dot.setAttribute("cy",geom.Y(p.y));
+      dot.setAttribute("r",focusSi===si?6.5:4.5);
+      if(paths[si])paths[si].style.opacity=(focusSi==null||focusSi===si)?"1":"0.25";});
+    readout.innerHTML=readoutHtml(i,focusSi);
+    const btn=readout.querySelector("[data-open-point]");
+    if(btn&&onClickPoint)btn.addEventListener("click",()=>onClickPoint(i,focusSi));
+  }
+  function pick(ev){
+    const r=svg.getBoundingClientRect();
+    const vx=(ev.clientX-r.left)/r.width*geom.W, vy=(ev.clientY-r.top)/r.height*geom.H;
+    let bestI=0,bestD=1e18;
+    for(let i=0;i<geom.n;i++){const d=Math.abs(geom.X(i)-vx);if(d<bestD){bestD=d;bestI=i;}}
+    /* snap to a specific series when the pointer is near its node */
+    let focusSi=null,bestNode=26*(geom.W/r.width);
+    series.forEach((s,si)=>{const p=s.points[bestI];if(!p)return;
+      const d=Math.hypot(geom.X(bestI)-vx,geom.Y(p.y)-vy);
+      if(d<bestNode){bestNode=d;focusSi=si;}});
+    show(bestI,focusSi);
+  }
+  let down=false;
+  svg.addEventListener("pointerdown",e=>{down=true;svg.setPointerCapture(e.pointerId);pick(e);});
+  svg.addEventListener("pointermove",e=>{if(down||e.pointerType==="mouse")pick(e);});
+  svg.addEventListener("pointerup",()=>{down=false;});
+  box.addEventListener("keydown",e=>{
+    if(e.key==="ArrowLeft"||e.key==="ArrowRight"){e.preventDefault();
+      show(Math.max(0,Math.min(geom.n-1,(cur<0?geom.n-1:cur)+(e.key==="ArrowRight"?1:-1))),null);}});
+  show(geom.n-1,null);
+}
+/* stacked / grouped vertical bars; buckets:[{label,from,to,segs:[{name,amt,color,cat}]}] */
+function barChart(id,buckets,opts){
+  opts=opts||{};const W=960,H=opts.height||320,padL=58,padR=14,padT=16,padB=34;
+  const iw=W-padL-padR,ih=H-padT-padB;
+  const pos=b=>b.segs.filter(s=>s.amt>0).reduce((a,s)=>a+s.amt,0);
+  const neg=b=>b.segs.filter(s=>s.amt<0).reduce((a,s)=>a+s.amt,0);
+  const maxPos=Math.max(...buckets.map(pos),0),minNeg=Math.min(...buckets.map(neg),0);
+  const ax=niceAxis(maxPos,minNeg);
+  if(ax.lo<0&&Math.abs(minNeg)<0.03*maxPos){ /* tiny negative slice: don't stretch the axis */
+    ax.lo=minNeg*2.5;ax.ticks=ax.ticks.filter(v=>v>=0);}
+  const Y=v=>padT+ih*(1-(v-ax.lo)/(ax.hi-ax.lo));
+  const slot=iw/Math.max(buckets.length,1),bw=Math.min(56,slot*0.62);
+  let svg='<svg class="chart" viewBox="0 0 '+W+" "+H+'" role="img">';
+  svg+=axisSvg(ax,padL,Y,iw);
+  svg+='<line x1="'+padL+'" x2="'+(padL+iw)+'" y1="'+Y(0)+'" y2="'+Y(0)+'" stroke="var(--line2)" stroke-width="1.5"/>';
+  const every=Math.ceil(buckets.length/14);
+  buckets.forEach((b,i)=>{
+    const cx=padL+slot*(i+0.5),x=cx-bw/2;
+    let up=0,down=0,rects="";
+    for(const s of b.segs){if(!s.amt)continue;
+      let y,h;
+      if(s.amt>0){y=Y(up+s.amt);h=Y(up)-y;up+=s.amt;}
+      else{y=Y(down);h=Y(down+s.amt)-y;down+=s.amt;}
+      rects+='<rect x="'+x.toFixed(1)+'" y="'+y.toFixed(1)+'" width="'+bw.toFixed(1)+'" height="'+Math.max(h,0.8).toFixed(1)+
+        '" fill="'+s.color+'"'+tipAttr(s.name+" · "+b.label,s.amt)+
+        (opts.segClick?' data-seg="'+i+":"+esc(s.cat||s.name)+'" style="cursor:pointer"':"")+'/>';
+    }
+    const total=pos(b)+neg(b);
+    svg+='<g class="bar-click" tabindex="0" role="button" data-bucket="'+i+'" aria-label="'+esc(b.label+" "+fmt(total))+'">'+
+      '<rect x="'+(cx-slot/2).toFixed(1)+'" y="'+padT+'" width="'+slot.toFixed(1)+'" height="'+ih+'" fill="transparent"/>'+rects+'</g>';
+    if(i%every===0||i===buckets.length-1)
+      svg+='<text class="axis" x="'+cx+'" y="'+(H-10)+'" text-anchor="middle">'+esc(b.label)+'</text>';
+    if(opts.valueLabels&&buckets.length<=16)
+      svg+='<text class="axis" x="'+cx+'" y="'+(Y(Math.max(pos(b),0))-6)+'" text-anchor="middle" style="font-weight:600;fill:var(--muted)">'+fmtK(total)+'</text>';
+  });
+  return svg+'</svg>';
+}
+function wireBars(container,buckets,onBucket,onSeg){
+  container.querySelectorAll("[data-bucket]").forEach(g=>{
+    const i=+g.dataset.bucket;
+    g.addEventListener("click",e=>{
+      const seg=e.target.closest("[data-seg]");
+      if(seg&&onSeg){onSeg(buckets[i],seg.dataset.seg.split(":").slice(1).join(":"));}
+      else onBucket(buckets[i]);});
+    g.addEventListener("keydown",e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();onBucket(buckets[i]);}});
+  });
+}
+/* hover tooltips for anything with data-tip="name|amount|extra" */
+function initTooltips(){
+  const tip=$("#seg-tooltip");
+  document.addEventListener("pointermove",e=>{
+    const el=e.target.closest&&e.target.closest("[data-tip]");
+    if(!el){tip.classList.remove("show");return;}
+    const[name,amt,extra]=el.dataset.tip.split("|");
+    tip.innerHTML='<span class="tt-name">'+esc(name)+'</span><br><span class="tt-amt">'+esc(amt)+'</span>'+
+      (extra?'<br>'+esc(extra):"");
+    tip.classList.add("show");
+    const pad=14,w=tip.offsetWidth,h=tip.offsetHeight;
+    tip.style.left=Math.min(e.clientX+pad,innerWidth-w-8)+"px";
+    tip.style.top=Math.max(8,e.clientY-h-pad)+"px";
+  });
+  document.addEventListener("pointerleave",()=>tip.classList.remove("show"));
+}
+
+/* ---------- tabs ---------- */
+let currentTab="nw";
+function showTab(tab){
+  currentTab=tab;
+  $$(".tabs button").forEach(b=>b.setAttribute("aria-selected",b.dataset.tab===tab?"true":"false"));
+  ["nw","sav","sp","inc","tips","search"].forEach(t=>{$("#panel-"+t).hidden=t!==tab;});
+}
+$$(".tabs button").forEach(b=>b.addEventListener("click",()=>{showTab(b.dataset.tab);window.scrollTo({top:0});}));
+
+/* ---------- detail overlay ---------- */
+function openDetail(title,subtitle,bodyHtml){
+  $("#detail-root").innerHTML=
+   '<div id="detail-overlay"><div class="detail-backdrop" data-close></div>'+
+   '<div class="detail-sheet" role="dialog" aria-modal="true" aria-label="'+esc(title)+'">'+
+   '<div class="detail-head"><div class="detail-head-main"><h2 class="detail-title">'+esc(title)+'</h2>'+
+   (subtitle?'<p class="detail-subtitle">'+esc(subtitle)+'</p>':"")+'</div>'+
+   '<div class="detail-nav"><button data-close>Close ✕</button></div></div>'+bodyHtml+'</div></div>';
+  document.body.classList.add("detail-lock");
+  $$("#detail-root [data-close]").forEach(el=>el.addEventListener("click",closeDetail));
+}
+function closeDetail(){$("#detail-root").innerHTML="";document.body.classList.remove("detail-lock");}
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeDetail();});
+function detailStats(stats){
+  return '<div class="detail-stats">'+stats.map(s=>
+    '<div class="stat"><div class="k">'+esc(s[0])+'</div><div class="v" style="font-size:1.25rem">'+esc(s[1])+'</div>'+
+    (s[2]?'<div class="d">'+esc(s[2])+'</div>':"")+'</div>').join("")+'</div>';
+}
+
+/* ---------- search: every visualization drills into exactly its slice ---------- */
+const searchState={kind:"all",category:"",source:"",from:FIRST,to:SNAPSHOT,q:"",sort:"date-desc",label:"All transactions",backTab:"sp"};
+function openSearch(spec){
+  Object.assign(searchState,{kind:"all",category:"",source:"",from:FIRST,to:SNAPSHOT,q:"",label:"Transactions"},spec||{});
+  if(currentTab!=="search")searchState.backTab=currentTab;
+  closeDetail();showTab("search");renderSearch();window.scrollTo({top:0});
+}
+function searchRows(){
+  const q=searchState.q.trim().toLowerCase();
+  return TX.filter(t=>
+    (searchState.kind==="all"||t.kind===searchState.kind)&&
+    (!searchState.category||t.category===searchState.category)&&
+    (!searchState.source||t.source===searchState.source)&&
+    inRange(t.date,searchState.from,searchState.to)&&
+    (!q||(t.name+" "+t.category+" "+t.source).toLowerCase().includes(q)));
+}
+const KIND_LABEL={spending:"Spending",income:"Income",tax:"Taxes",contribution:"403(b) contributions",all:"All kinds"};
+function txRowHtml(t){
+  const sign=t.kind==="income"?"+":"−";
+  return '<div class="txrow"><div class="m">'+esc(t.name)+
+    '<span class="cat-chip">'+esc(t.category)+'</span>'+
+    '<div class="dt">'+shortDate(t.date)+' · '+esc(t.source)+' · '+KIND_LABEL[t.kind]+
+    (t.coverageYear?' · coverage year '+t.coverageYear:"")+'</div></div>'+
+    '<div class="a">'+sign+fmt(t.amount).replace("−","")+'</div></div>';
+}
+function renderSearch(){
+  const rows=searchRows();
+  const total=r2(rows.reduce((s,t)=>s+(t.kind==="income"?t.amount:-t.amount),0));
+  const gross=r2(rows.reduce((s,t)=>s+t.amount,0));
+  const sorted=rows.slice().sort((a,b)=>{
+    switch(searchState.sort){
+      case "date-asc":return a.date<b.date?-1:1;
+      case "amt-desc":return b.amount-a.amount;
+      case "amt-asc":return a.amount-b.amount;
+      default:return a.date>b.date?-1:1;}});
+  const cats=[...new Set(TX.map(t=>t.category))].sort();
+  const sources=[...new Set(TX.map(t=>t.source))].sort();
+  const chip=(label,clear)=>'<button class="preset-chip'+(clear?" clear":"")+'" data-chip="'+esc(clear||"")+'">'+esc(label)+(clear?" ✕":"")+'</button>';
+  let chips=chip(searchState.label);
+  if(searchState.kind!=="all")chips+=chip(KIND_LABEL[searchState.kind],"kind");
+  if(searchState.category)chips+=chip(searchState.category,"category");
+  if(searchState.source)chips+=chip(searchState.source,"source");
+  if(searchState.from!==FIRST||searchState.to!==SNAPSHOT)chips+=chip(shortDate(searchState.from)+" – "+shortDate(searchState.to),"dates");
+  /* breakdown by category (clickable) and by year */
+  const byCat={};rows.forEach(t=>{byCat[t.category]=(byCat[t.category]||0)+t.amount;});
+  const catRows=Object.entries(byCat).map(([name,amt])=>({name,amt:r2(amt),
+    color:CAT_COLORS[name]||INC_COLORS[name]||SAV_COLORS[name]||"#8a919b"})).sort((a,b)=>b.amt-a.amt);
+  const byYear=YEARS.map(y=>({y,amt:r2(rows.filter(t=>t.date.startsWith(y)).reduce((s,t)=>s+t.amount,0)),
+    n:rows.filter(t=>t.date.startsWith(y)).length}));
+  $("#panel-search").innerHTML=
+   '<div class="search-head"><div class="search-head-main"><h2>Search transactions</h2>'+
+   '<p class="sub">Every chart in this tracker clicks through to the exact transactions behind it — '+
+   'the total here reconciles with the slice you tapped. Demo data: all invented.</p></div>'+
+   '<button class="back-btn" id="search-back">← Back</button></div>'+
+   '<div class="preset-chips">'+chips+'</div>'+
+   '<div class="stats">'+
+     statCard("Transactions",rows.length.toLocaleString(),"in this slice")+
+     statCard("Slice total",fmt(gross),"sum of amounts shown")+
+     statCard("Net (income − out)",fmtSigned(total),"signed across kinds")+
+     statCard("Average",rows.length?fmt(gross/rows.length):"$0","per transaction")+
+   '</div>'+
+   '<div class="card"><div class="detail-controls" style="border:0;box-shadow:none;padding:0;margin:0 0 6px">'+
+     '<div class="detail-control detail-control-wide"><label for="q">Search text</label>'+
+     '<input id="q" class="search-input" type="search" placeholder="Merchant, category, account…" value="'+esc(searchState.q)+'"></div>'+
+     '<div class="detail-control"><label for="f-kind">Kind</label><select id="f-kind">'+
+       ["all","spending","income","tax","contribution"].map(k=>'<option value="'+k+'"'+(searchState.kind===k?" selected":"")+'>'+KIND_LABEL[k]+'</option>').join("")+'</select></div>'+
+     '<div class="detail-control"><label for="f-cat">Category</label><select id="f-cat"><option value="">All categories</option>'+
+       cats.map(c=>'<option'+(searchState.category===c?" selected":"")+'>'+esc(c)+'</option>').join("")+'</select></div>'+
+     '<div class="detail-control"><label for="f-src">Account / source</label><select id="f-src"><option value="">All sources</option>'+
+       sources.map(c=>'<option'+(searchState.source===c?" selected":"")+'>'+esc(c)+'</option>').join("")+'</select></div>'+
+     '<div class="detail-control"><label for="f-from">From</label><input id="f-from" type="date" min="'+FIRST+'" max="'+SNAPSHOT+'" value="'+searchState.from+'"></div>'+
+     '<div class="detail-control"><label for="f-to">To</label><input id="f-to" type="date" min="'+FIRST+'" max="'+SNAPSHOT+'" value="'+searchState.to+'"></div>'+
+   '</div></div>'+
+   '<div class="twocol" style="margin-top:14px">'+
+     '<div class="card"><h3>By category</h3><p class="sub">Tap a bar to narrow to that category.</p>'+
+       (catRows.length?hbars(catRows,null,r=>'data-search-cat="'+esc(r.name)+'"'):'<p class="sub">No transactions match.</p>')+'</div>'+
+     '<div class="card"><h3>By year</h3><p class="sub">Tap a year to narrow to it.</p>'+
+       hbars(byYear.map(r=>({name:String(r.y),amt:r.amt,detail:r.n+" transactions",color:YEAR_COLORS[r.y]})),
+         null,r=>'data-search-year="'+r.name+'"')+'</div>'+
+   '</div>'+
+   '<div class="card" style="margin-top:14px"><div class="txlist-head"><h3>Transactions</h3>'+
+   '<div class="list-sort"><label for="sort">Sort</label><select id="sort">'+
+     [["date-desc","Date · newest first"],["date-asc","Date · oldest first"],["amt-desc","Amount · largest first"],["amt-asc","Amount · smallest first"]]
+     .map(o=>'<option value="'+o[0]+'"'+(searchState.sort===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+
+   '</select></div></div>'+
+   (sorted.length?sorted.slice(0,300).map(txRowHtml).join("")+
+     (sorted.length>300?'<p class="chartnote">Showing the first 300 of '+sorted.length.toLocaleString()+' — narrow the filters to see the rest. Totals above cover all '+sorted.length.toLocaleString()+'.</p>':"")
+     :'<p class="detail-empty">No transactions match this slice.</p>')+
+   '</div>'+methodologyHtml("search");
+  $("#search-back").addEventListener("click",()=>showTab(searchState.backTab||"nw"));
+  $("#q").addEventListener("input",e=>{searchState.q=e.target.value;renderSearchKeepFocus();});
+  $("#f-kind").addEventListener("change",e=>{searchState.kind=e.target.value;renderSearch();});
+  $("#f-cat").addEventListener("change",e=>{searchState.category=e.target.value;renderSearch();});
+  $("#f-src").addEventListener("change",e=>{searchState.source=e.target.value;renderSearch();});
+  $("#f-from").addEventListener("change",e=>{if(e.target.value)searchState.from=e.target.value;renderSearch();});
+  $("#f-to").addEventListener("change",e=>{if(e.target.value)searchState.to=e.target.value;renderSearch();});
+  $("#sort").addEventListener("change",e=>{searchState.sort=e.target.value;renderSearch();});
+  $$("#panel-search [data-chip]").forEach(b=>b.addEventListener("click",()=>{
+    const c=b.dataset.chip;if(!c)return;
+    if(c==="kind")searchState.kind="all";if(c==="category")searchState.category="";
+    if(c==="source")searchState.source="";if(c==="dates"){searchState.from=FIRST;searchState.to=SNAPSHOT;}
+    renderSearch();}));
+  $$("#panel-search [data-search-cat]").forEach(b=>b.addEventListener("click",()=>{
+    searchState.category=b.dataset.searchCat;renderSearch();}));
+  $$("#panel-search [data-search-year]").forEach(b=>b.addEventListener("click",()=>{
+    const y=+b.dataset.searchYear;searchState.from=iso(y,1,1);
+    searchState.to=y===2025?SNAPSHOT:iso(y,12,31);renderSearch();}));
+}
+function renderSearchKeepFocus(){
+  const v=$("#q").value,pos=$("#q").selectionStart;renderSearch();
+  const q=$("#q");q.focus();q.setSelectionRange(pos,pos);
+}
+function statCard(k,v,d,clickAttr,hero){
+  return '<div class="stat'+(hero?" hero":"")+(clickAttr?" clickable":"")+'"'+(clickAttr?' tabindex="0" role="button" '+clickAttr:"")+'>'+
+    '<div class="k">'+esc(k)+'</div><div class="v">'+esc(v)+'</div>'+
+    (d?'<div class="d">'+d+'</div>':"")+(clickAttr?'<button class="hint-btn" tabindex="-1">View details ›</button>':"")+'</div>';
+}
+
+/* ---------- shared time-window control (Savings / Spending / Income) ---------- */
+function defaultTW(kind){
+  const base={mode:"range",preset:"all",from:FIRST,to:SNAPSHOT,
+    calYears:"2022-2025",calMonth:0,compareMode:"overlay",
+    years:YEARS.slice(),metric:"cumulative",sameMonth:10,
+    gran:"auto",stacked:true,offCats:new Set()};
+  if(kind==="sp"){base.preset="30d";base.from="2025-10-02";}
+  if(kind==="inc"){base.mode="calendar";base.calYears="2025";}
+  return base;
+}
+const TW={sav:defaultTW("sav"),sp:defaultTW("sp"),inc:defaultTW("inc")};
+const KIND_OF={sav:"savings",sp:"spending",inc:"income"};
+function presetRange(preset){
+  switch(preset){
+    case "7d":return{from:"2025-10-25",to:SNAPSHOT,label:"Past 7 days"};
+    case "30d":return{from:"2025-10-02",to:SNAPSHOT,label:"Past 30 days"};
+    case "1y":return{from:"2024-11-01",to:SNAPSHOT,label:"Past 1 year"};
+    default:return{from:FIRST,to:SNAPSHOT,label:"All time (Jan 2022 – Oct 2025)"};
+  }
+}
+function windowOf(kind){
+  const s=TW[kind];
+  if(s.mode==="range"){
+    if(s.preset==="custom")return{from:s.from,to:s.to,label:shortDate(s.from)+" – "+shortDate(s.to)};
+    return presetRange(s.preset);
+  }
+  if(s.mode==="calendar"){
+    const[a,b]=s.calYears.split("-").map(Number);const y2=b||a;
+    if(s.calMonth&&a===y2)return{from:iso(a,s.calMonth,1),
+      to:a===2025&&s.calMonth===10?SNAPSHOT:iso(a,s.calMonth,monthEnd(a,s.calMonth)),
+      label:monthLabel(a,s.calMonth)};
+    if(s.calMonth)return{from:iso(a,s.calMonth,1),to:iso(y2,s.calMonth,monthEnd(y2,s.calMonth)),
+      label:MONTHS_FULL[s.calMonth-1]+" "+a+"–"+y2,monthAcrossYears:s.calMonth,years:[a,y2]};
+    return{from:iso(a,1,1),to:y2===2025?SNAPSHOT:iso(y2,12,31),
+      label:a===y2?String(a)+(a===2025?" (Jan–Oct)":""):a+"–"+y2};
+  }
+  return null; /* compare */
+}
+function twControlHtml(kind,summary){
+  const s=TW[kind];
+  const modeBtn=(m,label)=>'<button data-tw-mode="'+m+'" aria-pressed="'+(s.mode===m)+'">'+label+'</button>';
+  let sub="";
+  if(s.mode==="range"){
+    const chip=(p,label)=>'<button class="tw-chip" data-tw-preset="'+p+'" aria-pressed="'+(s.preset===p)+'">'+label+'</button>';
+    sub='<div class="tw-chips">'+chip("all","All time")+chip("7d","Past 7d")+chip("30d","Past 30d")+chip("1y","Past 1 year")+'</div>'+
+      '<div class="tw-field"><label>Start</label><input type="date" data-tw-from min="'+FIRST+'" max="'+SNAPSHOT+'" value="'+s.from+'"></div>'+
+      '<div class="tw-field"><label>End</label><input type="date" data-tw-to min="'+FIRST+'" max="'+SNAPSHOT+'" value="'+s.to+'"></div>'+
+      '<div class="tw-note">Pick a preset, or set exact start and end dates.</div>';
+  }else if(s.mode==="calendar"){
+    const yearOpts=[["2022-2025","2022–2025 (all years)"],["2023-2025","2023–2025"],["2024-2025","2024–2025"]]
+      .concat(YEARS.map(y=>[String(y),String(y)+(y===2025?" (Jan–Oct)":"")]));
+    sub='<div class="tw-field"><label>Year</label><select data-tw-calyears>'+
+      yearOpts.map(o=>'<option value="'+o[0]+'"'+(s.calYears===o[0]?" selected":"")+'>'+o[1]+'</option>').join("")+'</select></div>'+
+      '<div class="tw-field"><label>Month</label><select data-tw-calmonth><option value="0">Whole year</option>'+
+      MONTHS_FULL.map((m,i)=>'<option value="'+(i+1)+'"'+(s.calMonth===i+1?" selected":"")+'>'+m+'</option>').join("")+'</select></div>'+
+      '<div class="tw-note">A single year, a combined year range, or one month within it.</div>';
+  }else{
+    sub='<div class="seg" role="group" aria-label="Compare style">'+
+      '<button data-tw-cmp="overlay" aria-pressed="'+(s.compareMode==="overlay")+'">Years overlay</button>'+
+      '<button data-tw-cmp="samemonth" aria-pressed="'+(s.compareMode==="samemonth")+'">Same month across years</button></div>';
+    if(s.compareMode==="overlay"){
+      sub+='<div class="tw-chips">'+YEARS.map(y=>'<button class="tw-chip" data-tw-year="'+y+'" aria-pressed="'+s.years.includes(y)+'">'+y+'</button>').join("")+'</div>'+
+        '<div class="seg" role="group" aria-label="Monthly or cumulative">'+
+        '<button data-tw-metric="monthly" aria-pressed="'+(s.metric==="monthly")+'">Monthly</button>'+
+        '<button data-tw-metric="cumulative" aria-pressed="'+(s.metric==="cumulative")+'">Cumulative</button></div>'+
+        '<div class="tw-note">Hover, tap, or drag on the chart — it snaps to a specific year.</div>';
+    }else{
+      sub+='<div class="tw-field"><label>Month</label><select data-tw-samemonth>'+
+        MONTHS_FULL.map((m,i)=>'<option value="'+(i+1)+'"'+(s.sameMonth===i+1?" selected":"")+'>'+m+'</option>').join("")+'</select></div>'+
+        '<div class="tw-note">The same calendar month, one bar per year.</div>';
+    }
+  }
+  return '<div class="tw"><div class="tw-head"><span class="tw-title">Time window</span>'+
+    '<span class="tw-summary">'+esc(summary)+'</span></div>'+
+    '<div class="seg tw-modes" role="group" aria-label="Time window mode">'+
+    modeBtn("range","Range")+modeBtn("calendar","Calendar")+modeBtn("compare","Compare")+'</div>'+
+    '<div class="tw-sub">'+sub+'</div></div>';
+}
+function wireTW(kind,rerender){
+  const root=$("#panel-"+kind),s=TW[kind];
+  root.querySelectorAll("[data-tw-mode]").forEach(b=>b.addEventListener("click",()=>{s.mode=b.dataset.twMode;rerender();}));
+  root.querySelectorAll("[data-tw-preset]").forEach(b=>b.addEventListener("click",()=>{
+    s.preset=b.dataset.twPreset;const r=presetRange(s.preset);s.from=r.from;s.to=r.to;rerender();}));
+  const from=root.querySelector("[data-tw-from]"),to=root.querySelector("[data-tw-to]");
+  if(from)from.addEventListener("change",()=>{if(from.value){s.from=from.value;s.preset="custom";rerender();}});
+  if(to)to.addEventListener("change",()=>{if(to.value){s.to=to.value;s.preset="custom";rerender();}});
+  const cy=root.querySelector("[data-tw-calyears]"),cm=root.querySelector("[data-tw-calmonth]");
+  if(cy)cy.addEventListener("change",()=>{s.calYears=cy.value;rerender();});
+  if(cm)cm.addEventListener("change",()=>{s.calMonth=+cm.value;rerender();});
+  root.querySelectorAll("[data-tw-cmp]").forEach(b=>b.addEventListener("click",()=>{s.compareMode=b.dataset.twCmp;rerender();}));
+  root.querySelectorAll("[data-tw-year]").forEach(b=>b.addEventListener("click",()=>{
+    const y=+b.dataset.twYear;
+    s.years=s.years.includes(y)?s.years.filter(v=>v!==y):s.years.concat(y).sort();
+    if(!s.years.length)s.years=[y];rerender();}));
+  root.querySelectorAll("[data-tw-metric]").forEach(b=>b.addEventListener("click",()=>{s.metric=b.dataset.twMetric;rerender();}));
+  const sm=root.querySelector("[data-tw-samemonth]");
+  if(sm)sm.addEventListener("change",()=>{s.sameMonth=+sm.value;rerender();});
+}
+/* per-kind category amounts in a date range */
+function kindCategories(kind){
+  if(kind==="sav")return["Locked savings","Other savings"];
+  const k=KIND_OF[kind];
+  return[...new Set(TX.filter(t=>t.kind===k).map(t=>t.category))];
+}
+function catColor(kind,cat){
+  return kind==="sav"?SAV_COLORS[cat]:kind==="inc"?(INC_COLORS[cat]||"#8a919b"):(CAT_COLORS[cat]||"#8a919b");
+}
+function catAmount(kind,cat,from,to){
+  if(kind==="sav"){
+    const locked=lockedIn(from,to);
+    return cat==="Locked savings"?locked:r2(savedIn(from,to)-locked);
+  }
+  return sumTx(KIND_OF[kind],from,to,t=>t.category===cat);
+}
+function kindTotal(kind,from,to){
+  if(kind==="sav")return savedIn(from,to);
+  return sumTx(KIND_OF[kind],from,to);
+}
+function monthValue(kind,y,m){
+  const from=iso(y,m,1),to=y===2025&&m===10?SNAPSHOT:iso(y,m,monthEnd(y,m));
+  return kindTotal(kind,from,to);
+}
+
+/* ---------- merged breakdown chart ---------- */
+function spanDays(from,to){const a=parseD(from),b=parseD(to);
+  return Math.round((Date.UTC(b.y,b.m-1,b.d)-Date.UTC(a.y,a.m-1,a.d))/86400000)+1;}
+function autoGran(from,to){
+  const d=spanDays(from,to);
+  return d<=10?"day":d<=62?"week":d<=400?"month":"year";
+}
+function bucketsFor(from,to,gran,monthAcrossYears){
+  const out=[];const a=parseD(from),b=parseD(to);
+  if(monthAcrossYears){ /* one bucket per year for that month */
+    for(let y=a.y;y<=b.y;y++){const m=monthAcrossYears;
+      out.push({label:MONTHS[m-1]+" "+y,from:iso(y,m,1),
+        to:y===2025&&m===10?SNAPSHOT:iso(y,m,monthEnd(y,m))});}
+    return out;
+  }
+  if(gran==="year"){for(let y=a.y;y<=b.y;y++)
+    out.push({label:String(y),from:iso(y,1,1)>from?iso(y,1,1):from,
+      to:(y===2025?SNAPSHOT:iso(y,12,31))<to?(y===2025?SNAPSHOT:iso(y,12,31)):to});}
+  else if(gran==="month"){let y=a.y,m=a.m;
+    while(y<b.y||(y===b.y&&m<=b.m)){
+      out.push({label:MONTHS[m-1]+" ’"+String(y).slice(2),
+        from:iso(y,m,1)>from?iso(y,m,1):from,
+        to:iso(y,m,monthEnd(y,m))<to?iso(y,m,monthEnd(y,m)):to});
+      m++;if(m>12){m=1;y++;}}}
+  else if(gran==="week"){ /* Monday-start weeks */
+    let cur=Date.UTC(a.y,a.m-1,a.d);
+    const dow=new Date(cur).getUTCDay();cur-=((dow+6)%7)*86400000;
+    const end=Date.UTC(b.y,b.m-1,b.d);
+    while(cur<=end){
+      const d=new Date(cur),d2=new Date(cur+6*86400000);
+      const f=iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+      const t=iso(d2.getUTCFullYear(),d2.getUTCMonth()+1,d2.getUTCDate());
+      out.push({label:MONTHS[d.getUTCMonth()]+" "+d.getUTCDate(),
+        from:f>from?f:from,to:t<to?t:to});
+      cur+=7*86400000;}}
+  else{let cur=Date.UTC(a.y,a.m-1,a.d);const end=Date.UTC(b.y,b.m-1,b.d);
+    while(cur<=end&&out.length<62){const d=new Date(cur);
+      const f=iso(d.getUTCFullYear(),d.getUTCMonth()+1,d.getUTCDate());
+      out.push({label:MONTHS[d.getUTCMonth()]+" "+d.getUTCDate(),from:f,to:f});
+      cur+=86400000;}}
+  return out.filter(x=>x.from<=x.to);
+}
+const GRAN_LABEL={day:"Day by day",week:"Week by week",month:"Month by month",year:"Year by year"};
+function breakdownHtml(kind,win){
+  const s=TW[kind];
+  const gran=s.gran==="auto"?autoGran(win.from,win.to):s.gran;
+  const cats=kindCategories(kind).filter(c=>catAmount(kind,c,win.from,win.to)!==0||kind==="sav");
+  const buckets=bucketsFor(win.from,win.to,gran,win.monthAcrossYears).map(bk=>({
+    label:bk.label,from:bk.from,to:bk.to,
+    segs:s.stacked
+      ?cats.filter(c=>!s.offCats.has(c)).map(c=>({name:c,cat:c,amt:catAmount(kind,c,bk.from,bk.to),color:catColor(kind,c)}))
+      :[{name:KIND_OF[kind]==="savings"?"Total saved":"Total",cat:"",
+         amt:r2(cats.filter(c=>!s.offCats.has(c)).reduce((sum,c)=>sum+catAmount(kind,c,bk.from,bk.to),0)),
+         color:"var(--green)"}]}));
+  const granBtn=(g,label)=>'<button data-gran="'+g+'" aria-pressed="'+(s.gran===g)+'">'+label+'</button>';
+  const html='<div class="card"><div class="chart-head"><h3>Breakdown — '+GRAN_LABEL[gran].toLowerCase()+'</h3></div>'+
+    '<div class="break-controls"><span class="seglabel">Granularity</span>'+
+    '<div class="seg" role="group" aria-label="Breakdown granularity">'+
+    granBtn("auto","Auto")+granBtn("year","Year")+granBtn("month","Month")+granBtn("week","Week")+granBtn("day","Day")+'</div>'+
+    '<span class="seglabel">Bars</span><div class="seg" role="group" aria-label="Stacked or single total">'+
+    '<button data-stacked="1" aria-pressed="'+s.stacked+'">Stacked by category</button>'+
+    '<button data-stacked="0" aria-pressed="'+(!s.stacked)+'">Single total</button></div></div>'+
+    (s.stacked?'<div class="cat-legend">'+cats.map(c=>
+      '<button class="cat-chip-btn" data-cat-chip="'+esc(c)+'" aria-pressed="'+(!s.offCats.has(c))+'">'+
+      '<span class="dot" style="background:'+catColor(kind,c)+'"></span>'+esc(c)+'</button>').join("")+'</div>':"")+
+    barChart(kind+"-break",buckets,{segClick:s.stacked})+
+    '<p class="chartnote">Tap a bar for exactly those transactions'+(s.stacked?", or a coloured segment for just that category":"")+
+    '. Legend chips toggle categories in and out. Granularity follows the window automatically — '+
+    'a week breaks into days, a month into weeks, a year into months, all years into years — unless you override it.</p></div>';
+  return{html,buckets,gran};
+}
+function wireBreakdown(kind,buckets,rerender){
+  const root=$("#panel-"+kind),s=TW[kind];
+  root.querySelectorAll("[data-gran]").forEach(b=>b.addEventListener("click",()=>{s.gran=b.dataset.gran;rerender();}));
+  root.querySelectorAll("[data-stacked]").forEach(b=>b.addEventListener("click",()=>{s.stacked=b.dataset.stacked==="1";rerender();}));
+  root.querySelectorAll("[data-cat-chip]").forEach(b=>b.addEventListener("click",()=>{
+    const c=b.dataset.catChip;s.offCats.has(c)?s.offCats.delete(c):s.offCats.add(c);rerender();}));
+  const txKind=kind==="sav"?"all":KIND_OF[kind];
+  wireBars(root,buckets,
+    bk=>openSearch({kind:txKind,from:bk.from,to:bk.to,
+      label:(kind==="sav"?"Saved":KIND_LABEL[txKind])+" · "+bk.label}),
+    (bk,cat)=>openSearch({kind:kind==="sav"?(cat==="Locked savings"?"contribution":"all"):txKind,
+      category:kind==="sav"?"":cat,from:bk.from,to:bk.to,label:cat+" · "+bk.label}));
+}
+/* ---------- compare: years overlay + same month ---------- */
+function compareHtml(kind){
+  const s=TW[kind];
+  if(s.compareMode==="samemonth"){
+    const m=s.sameMonth;
+    const buckets=YEARS.filter(y=>!(y===2025&&m>10)).map(y=>{
+      const from=iso(y,m,1),to=y===2025&&m===10?SNAPSHOT:iso(y,m,monthEnd(y,m));
+      return{label:String(y),from,to,segs:[{name:monthLabel(y,m),cat:"",
+        amt:monthValue(kind,y,m),color:YEAR_COLORS[y]}]};});
+    const rows=buckets.map(b=>'<tr class="clickable" data-cmp-row="'+b.from+":"+b.to+":"+esc(b.label)+'">'+
+      '<td>'+MONTHS_FULL[m-1]+" "+b.label+'</td><td class="num">'+fmt(b.segs[0].amt)+'</td></tr>').join("");
+    return{html:'<div class="card"><h3>'+MONTHS_FULL[m-1]+' across years</h3>'+
+      '<p class="sub">One bar per year for the same calendar month. Tap a bar or row for its transactions.</p>'+
+      barChart(kind+"-same",buckets,{valueLabels:true})+
+      '<table><thead><tr><th>Month</th><th class="num">Total</th></tr></thead><tbody>'+rows+'</tbody></table></div>',
+      wire:()=>{const root=$("#panel-"+kind);
+        wireBars(root,buckets,bk=>openSearch({kind:kind==="sav"?"all":KIND_OF[kind],
+          from:bk.from,to:bk.to,label:MONTHS_FULL[m-1]+" "+bk.label}));
+        root.querySelectorAll("[data-cmp-row]").forEach(r=>r.addEventListener("click",()=>{
+          const[f,t]=r.dataset.cmpRow.split(":");
+          openSearch({kind:kind==="sav"?"all":KIND_OF[kind],from:f,to:t,label:MONTHS_FULL[m-1]+" "+parseD(f).y});}));}};
+  }
+  const series=s.years.map(y=>{
+    const lastM=y===2025?10:12;let cum=0;const points=[];
+    for(let m=1;m<=12;m++){
+      if(m>lastM){points.push({x:MONTHS[m-1],y:cum,missing:true});continue;}
+      const v=monthValue(kind,y,m);cum=r2(cum+v);
+      points.push({x:MONTHS[m-1],y:s.metric==="cumulative"?cum:v,monthVal:v});}
+    return{name:String(y),color:YEAR_COLORS[y],points,year:y,
+      total:r2(points.reduce((sum,p)=>sum+(p.monthVal||0),0))};
+  });
+  const chart=lineChart(kind+"-overlay",series,{height:330,dots:true});
+  const legend='<div class="overlay-legend">'+series.map(sr=>
+    '<button data-overlay-year="'+sr.year+'"><span class="dot" style="background:'+sr.color+'"></span>'+
+    sr.year+(sr.year===2025?" (Jan–Oct)":"")+' · <span class="mono">'+fmt0(sr.total)+'</span></button>').join("")+'</div>';
+  const table='<table><thead><tr><th>Year</th><th class="num">Total</th><th class="num">Monthly average</th></tr></thead><tbody>'+
+    series.map(sr=>'<tr class="clickable" data-overlay-year="'+sr.year+'"><td><span class="dot" style="background:'+sr.color+'"></span>'+sr.year+
+      (sr.year===2025?" (Jan–Oct)":"")+'</td><td class="num">'+fmt(sr.total)+'</td><td class="num">'+
+      fmt(sr.total/(sr.year===2025?10:12))+'</td></tr>').join("")+'</tbody></table>';
+  return{html:'<div class="card"><h3>Years overlay — '+(s.metric==="cumulative"?"cumulative":"monthly")+'</h3>'+
+    '<p class="sub">Month-by-month lines, one per year. Hover, tap, or drag: the readout snaps to a '+
+    'specific year and month, other years mute, and “Open” jumps to that month.</p>'+
+    chart.html+legend+table+'</div>',
+    wire:()=>{
+      wireScrub(kind+"-overlay",series,chart.geom,(i,focusSi)=>{
+        const m=i+1;
+        const vals=series.map((sr,si)=>{const p=sr.points[i];
+          return '<span class="scrub-val" style="opacity:'+(focusSi==null||focusSi===si?1:0.45)+'"><i style="background:'+sr.color+'"></i>'+
+            sr.year+' <b>'+(p.missing?"—":fmt0(p.y))+'</b></span>';}).join("");
+        const focusYear=focusSi!=null?series[focusSi].year:null;
+        const openBtn=focusYear&&!(focusYear===2025&&m>10)
+          ?'<span class="scrub-actions"><button class="scrub-open" data-open-point>Open '+MONTHS[m-1]+" "+focusYear+'</button></span>':"";
+        return '<span class="scrub-date">'+MONTHS_FULL[m-1]+(focusYear?" "+focusYear:"")+'</span>'+vals+openBtn;
+      },(i,focusSi)=>{
+        if(focusSi==null)return;const y=series[focusSi].year,m=i+1;
+        TW[kind].mode="calendar";TW[kind].calYears=String(y);TW[kind].calMonth=m;
+        renderKindTab(kind);
+      });
+      $$("#panel-"+kind+" [data-overlay-year]").forEach(el=>el.addEventListener("click",()=>{
+        const y=+el.dataset.overlayYear;
+        openSearch({kind:kind==="sav"?"all":KIND_OF[kind],from:iso(y,1,1),
+          to:y===2025?SNAPSHOT:iso(y,12,31),label:KIND_LABEL[KIND_OF[kind]]+" · "+y});}));
+    }};
+}
+
+/* ---------- Net Worth tab ---------- */
+let gainMode="cumulative";
+function renderNW(){
+  const last=SNAPS[SNAPS.length-1],prev=SNAPS[SNAPS.length-2];
+  const ytd=YEAR_AGG[YEAR_AGG.length-1];
+  let html="";
+  html+='<div class="top-access">'+
+    '<button class="top-access-card" data-scroll="after-tax"><span class="k">If you sold &amp; withdrew everything today</span>'+
+    '<span class="v">'+fmt0(SOLD_TODAY)+'</span>'+
+    '<span class="d">After an estimated '+fmt0(HAIRCUT)+' in tax &amp; penalties on a '+fmt0(NW_NOW)+' net worth · Oct 31, 2025 model.</span>'+
+    '<span class="go">After-tax breakdown ↓</span></button>'+
+    '<button class="top-access-card" data-scroll="penalty-free"><span class="k">Penalty-free access</span>'+
+    '<span class="v">'+fmt(PENALTY_FREE)+'</span>'+
+    '<span class="d">Oct 31, 2025 · Cash + taxable investments after tax + Roth IRA basis, minus card balance — before any 403(b) loan.</span>'+
+    '<span class="go">What you can withdraw without penalty ↓</span></button></div>';
+  html+='<div class="stats">'+
+    statCard("Net worth",fmt(NW_NOW),
+      "Snapshot · Oct 31, 2025 · "+fmtSigned(r2(last.nw-prev.nw))+" in October · "+
+      fmtSigned(ytd.gain)+" ("+(100*ytd.gain/ytd.start).toFixed(1)+"%) in 2025 so far",
+      'data-nw-detail="networth"',true)+
+    statCard("Total assets",fmt(TOTAL_ASSETS),
+      ACCOUNTS.length+" account lines · 4 institutions · Oct 31, 2025",'data-nw-detail="assets"')+
+    statCard("Known liabilities",fmt(CARD_BAL),
+      "1 credit card · paid in full monthly · Oct 31, 2025",'data-nw-detail="liabilities"')+
+    statCard("Total invested",fmt(INVESTED),
+      "Investment account balances · Oct 31, 2025",'data-nw-detail="invested"')+
+    '</div>';
+
+  /* Where it sits + Top holdings pies */
+  html+='<h2>Where it sits — Oct 31, 2025</h2>'+
+    '<p class="sub">Account balances as shares of total assets. Tap a slice or row for account detail.</p>'+
+    '<div class="card"><div class="pie-wrap"><div class="pie-fig">'+
+    pieChart(ACCOUNTS,TOTAL_ASSETS,a=>'data-acct="'+esc(a.name)+'"')+
+    '<div class="pie-total">Total assets <b>'+fmt(TOTAL_ASSETS)+'</b></div></div>'+
+    pieLegend(ACCOUNTS,TOTAL_ASSETS,a=>'data-acct="'+esc(a.name)+'"')+'</div>'+
+    '<h3 style="margin-top:22px">Top holdings — Oct 31, 2025</h3>'+
+    '<p class="sub">By fund, across accounts. Smaller positions are grouped as “All other holdings” so shares sum to the real total.</p>'+
+    '<div class="pie-wrap"><div class="pie-fig">'+
+    pieChart(TOP_HOLDINGS,TOTAL_ASSETS,h=>'data-holding="'+esc(h.name)+'"')+
+    '<div class="pie-total">All holdings <b>'+fmt(TOTAL_ASSETS)+'</b></div></div>'+
+    pieLegend(TOP_HOLDINGS,TOTAL_ASSETS,h=>'data-holding="'+esc(h.name)+'"')+'</div></div>';
+
+  /* Net worth over time */
+  const nwSeries=[{name:"Net worth",color:"var(--green)",
+    points:SNAPS.slice(1).map(s=>({x:MONTHS[s.m-1]+" ’"+String(s.y).slice(2),y:s.nw,snap:s}))}];
+  const nwChart=lineChart("nw-time",nwSeries,{height:300});
+  html+='<h2>Net worth over time — Jan 2022 to Oct 2025</h2>'+
+    '<p class="sub">Month-end snapshots. The 2022 dip is the bond-and-stock selloff; steady contributions did most of the repair work. '+
+    'Hover, tap, or drag to scrub; “Open” shows that snapshot.</p>'+
+    '<div class="card">'+nwChart.html+
+    '<div class="legend"><span><span class="swatch" style="background:var(--green)"></span>Net worth</span></div></div>';
+
+  /* YoY gain by month */
+  html+='<h2>Year over year — net-worth gain by month</h2>'+
+    '<p class="sub">Each line is one calendar year’s net-worth gain, month by month. '+
+    'Monthly gains sum exactly to each year’s total; 2025 is partial (Jan–Oct).</p>'+
+    '<div class="card"><div class="controls"><div class="seg" role="group" aria-label="Monthly or cumulative gain">'+
+    '<button data-gain-mode="monthly" aria-pressed="'+(gainMode==="monthly")+'">Monthly</button>'+
+    '<button data-gain-mode="cumulative" aria-pressed="'+(gainMode==="cumulative")+'">Cumulative</button></div></div>'+
+    '<div id="nw-gain-chart"></div><div id="nw-gain-legend"></div></div>';
+
+  /* Year-end components */
+  const compCats=[["Retirement (403(b) + Roth IRA)","#2f5d8a"],["Taxable brokerage","#0e6b4f"],
+    ["Cash, CDs & I Bonds","#9a7414"],["Liabilities","#b3352c"]];
+  const compBuckets=[2021,2022,2023,2024,2025].map(y=>{
+    const nw=y===2021?START_NW:(y===2025?NW_NOW:snapAt(y,12).nw);
+    const liab=y===2025?CARD_BAL:480+(y-2021)*33;
+    const assets=nw+liab;
+    const shares=y===2025?[RETIRE+ROTH,TAXABLE,CASH_TOTAL+IBONDS]
+      :allocate(assets,[0.52+ (y-2021)*0.02,0.15,0.33-(y-2021)*0.02]);
+    return{label:y===2025?"Oct 2025":String(y),from:iso(y,1,1),to:y===2025?SNAPSHOT:iso(y,12,31),
+      segs:[{name:compCats[0][0],amt:shares[0],color:compCats[0][1]},
+            {name:compCats[1][0],amt:shares[1],color:compCats[1][1]},
+            {name:compCats[2][0],amt:shares[2],color:compCats[2][1]},
+            {name:compCats[3][0],amt:-liab,color:compCats[3][1]}]};
+  });
+  html+='<h2>What it is made of — year-end components</h2>'+
+    '<p class="sub">Net worth split into retirement accounts, taxable investments, and cash-like holdings, with the card balance below the line.</p>'+
+    '<div class="card">'+barChart("nw-comp",compBuckets,{valueLabels:true})+
+    '<div class="legend">'+compCats.map(c=>'<span><span class="dot" style="background:'+c[1]+'"></span>'+c[0]+'</span>').join("")+'</div></div>';
+
+  /* Put in vs portfolio added */
+  const maxGain=Math.max(...YEAR_AGG.map(a=>a.gain));
+  html+='<h2>Year by year — what you put in vs. what the portfolio added</h2>'+
+    '<p class="sub">Net-worth gain has two engines: saving (earned income − spending − taxes) and market growth on money already invested. '+
+    'This is the split, year by year.</p><div class="card">'+
+    '<div class="legend" style="margin:0 0 6px"><span><span class="dot" style="background:var(--green)"></span>You put in</span>'+
+    '<span><span class="dot" style="background:var(--gold)"></span>Portfolio added</span>'+
+    '<span><span class="dot" style="background:var(--rust)"></span>Portfolio subtracted</span></div>'+
+    YEAR_AGG.map(a=>{
+      /* bar length = total gain; segments = put in (green) + growth (gold),
+         or put in partly eaten by negative growth (rust) */
+      const barW=Math.max(4,100*a.gain/maxGain);
+      const seg=a.growth>=0
+        ?'<span class="added" style="width:'+(100*a.putIn/a.gain).toFixed(1)+'%"'+tipAttr("You put in · "+a.y,a.putIn,pct(a.putIn,a.gain)+" of the gain")+'></span>'+
+         '<span class="grew" style="width:'+(100*a.growth/a.gain).toFixed(1)+'%"'+tipAttr("Portfolio added · "+a.y,a.growth,pct(a.growth,a.gain)+" of the gain")+'></span>'
+        :'<span class="added" style="width:'+(100*a.gain/a.putIn).toFixed(1)+'%"'+tipAttr("You put in · "+a.y,a.putIn,"kept after market losses")+'></span>'+
+         '<span style="width:'+(100*Math.abs(a.growth)/a.putIn).toFixed(1)+'%;background:var(--rust)"'+tipAttr("Portfolio subtracted · "+a.y,a.growth,"market losses ate this much of the saving")+'></span>';
+      return '<div class="growth-row"><div class="growth-yr">'+a.y+(a.y===2025?'<small>Jan–Oct</small>':"")+'</div><div>'+
+        '<div class="growth-bar" style="width:'+Math.min(100,barW*(a.growth>=0?1:a.putIn/a.gain)).toFixed(1)+'%">'+seg+'</div>'+
+        '<div class="growth-labels"><span>You put in <b>'+fmt0(a.putIn)+'</b> ('+pct(a.putIn,a.gain)+')</span>'+
+        '<span>Portfolio added <b>'+fmtSigned(a.growth)+'</b> ('+pct(a.growth,a.gain)+')</span>'+
+        '<span>Gain <b>'+fmtSigned(a.gain)+'</b> ('+(a.gain>=0?"+":"")+(100*a.gain/a.start).toFixed(1)+'%)</span></div></div></div>';
+    }).join("")+
+    '<table class="growth-table"><thead><tr><th>Year</th><th class="num">Start</th><th class="num">You put in</th>'+
+    '<th class="num">Portfolio added</th><th class="num">End</th></tr></thead><tbody>'+
+    YEAR_AGG.map(a=>'<tr><td>'+a.y+(a.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+      '<td class="num">'+fmt0(a.start)+'</td><td class="num">'+fmt0(a.putIn)+'</td>'+
+      '<td class="num">'+fmtSigned(a.growth)+'</td><td class="num">'+fmt0(a.end)+'</td></tr>').join("")+
+    '</tbody></table>'+
+    '<h3 style="margin-top:18px">Reconciliation — where those numbers come from</h3>'+
+    '<p class="chartnote">For every year: <b>end = start + you put in + portfolio added</b>, exactly. '+
+    '“You put in” is total saved for the year (earned income − spending − coverage-year taxes; see the Savings tab). '+
+    '“Portfolio added” is the remainder — market growth on the starting balance and on contributions as they arrived. '+
+    'Worked example, 2024: '+fmt0(YEAR_AGG[2].start)+' start + '+fmt0(YEAR_AGG[2].putIn)+' put in + '+
+    fmtSigned(YEAR_AGG[2].growth)+' growth = '+fmt0(YEAR_AGG[2].end)+' end.</p></div>';
+
+  /* S&P 500 counterfactual */
+  const spNow=SNAPS[SNAPS.length-1].sp, spDiff=r2(NW_NOW-spNow);
+  const benchMax=Math.max(NW_NOW,spNow);
+  html+='<h2>If it had all been in the S&amp;P 500</h2>'+
+    '<p class="sub">Counterfactual: the starting balance plus every month’s saving, invested in the S&amp;P 500 '+
+    'at that month’s timing, instead of Jordan’s bond-heavy mix.</p><div class="card">'+
+    '<div class="bench-group"><div class="bench-yr">Oct 31, 2025<small>'+(spDiff>=0?"ahead by ":"behind by ")+fmt0(Math.abs(spDiff))+
+    ' ('+(spDiff>=0?"+":"−")+Math.abs(100*spDiff/spNow).toFixed(1)+'%)</small></div>'+
+    '<div class="bench-row"><span class="who">Actual</span><span class="bench-track"><span class="bench-fill" style="display:block;width:'+(100*NW_NOW/benchMax).toFixed(1)+'%"'+tipAttr("Actual net worth",NW_NOW)+'></span></span><span class="amt">'+fmt0(NW_NOW)+'</span></div>'+
+    '<div class="bench-row"><span class="who">All S&amp;P 500</span><span class="bench-track"><span class="bench-fill sp" style="display:block;width:'+(100*spNow/benchMax).toFixed(1)+'%"'+tipAttr("All-S&P 500 counterfactual",spNow)+'></span></span><span class="amt">'+fmt0(spNow)+'</span></div></div>'+
+    '<table class="bench-table"><thead><tr><th>Year</th><th class="num">Actual growth</th><th class="num">All-S&amp;P growth</th>'+
+    '<th class="num">Actual end</th><th class="num">All-S&amp;P end</th></tr></thead><tbody>'+
+    YEAR_AGG.map(a=>{const spGrowth=r2(a.spEnd-a.spStart-a.putIn);
+      return '<tr><td>'+a.y+(a.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+      '<td class="num">'+fmtSigned(a.growth)+'</td><td class="num">'+fmtSigned(spGrowth)+'</td>'+
+      '<td class="num">'+fmt0(a.end)+'</td><td class="num">'+fmt0(a.spEnd)+'</td></tr>';}).join("")+
+    '</tbody></table>'+
+    '<p class="chartnote"><b>Method &amp; caveats.</b> Monthly saving is added to the counterfactual at the same '+
+    'timing it actually happened, then the month’s approximate S&amp;P 500 total return is applied. Pre-tax, no fees, '+
+    'no allowance for the fact that a 100%-equity portfolio would have felt very different in 2022. '+
+    'The point of the section is the comparison, not a recommendation: a librarian’s target-date-and-bonds mix '+
+    'trails a pure equity index in strong equity years and cushions the falls.</p></div>';
+
+  /* What you owe */
+  html+='<h2>What you owe — Oct 31, 2025</h2>'+
+    '<p class="sub">One card, paid in full every month. No student, auto, or mortgage debt in this invented household.</p>'+
+    '<div class="liab"><div class="card clickable" tabindex="0" role="button" data-nw-detail="liabilities">'+
+    '<h3>Lakewood Visa</h3><div class="amt">'+fmt(CARD_BAL)+'</div>'+
+    '<p class="sub" style="margin:4px 0 0">Statement balance · autopay in full · no interest paid</p>'+
+    '<button class="hint-btn" tabindex="-1">View details ›</button></div></div>';
+
+  /* After-tax */
+  html+='<h2 id="after-tax">After-tax net worth — if you sold today, Oct 31, 2025</h2>'+
+    '<p class="sub">A liquidation model, not a plan: what would be left after estimated taxes and early-withdrawal penalties.</p>'+
+    '<div class="card"><div class="pf-stats two">'+
+    '<div class="stat hero"><div class="k">You would keep</div><div class="v">'+fmt0(SOLD_TODAY)+'</div>'+
+    '<div class="d">of '+fmt0(NW_NOW)+' net worth ('+pct(SOLD_TODAY,NW_NOW)+')</div></div>'+
+    '<div class="stat"><div class="k">Tax &amp; penalties</div><div class="v">'+fmt0(HAIRCUT)+'</div>'+
+    '<div class="d">mostly the 403(b) withdrawn decades early</div></div></div>'+
+    AFTER_TAX_BUCKETS.map(b=>{
+      const after=r2(b.pre-b.tax-b.penalty);
+      return '<div class="bucket"><div class="bucket-top"><div><div class="bucket-name">'+esc(b.name)+'</div>'+
+        '<div class="bucket-detail">'+esc(b.detail)+'</div></div>'+
+        '<div class="bucket-nums"><span class="after">'+fmt(after)+'</span>'+
+        '<span class="pre">from '+fmt(b.pre)+'</span>'+
+        (b.tax+b.penalty?'<span class="tax">−'+fmt(b.tax+b.penalty).replace("−","")+' tax &amp; penalty</span>':"")+
+        '</div></div>'+
+        '<div class="stack-track"><div class="stack" style="width:'+(100*b.pre/TOTAL_ASSETS).toFixed(1)+'%">'+
+        '<span class="keep" style="width:'+(b.pre?100*after/b.pre:0).toFixed(1)+'%"'+tipAttr(b.name+" — kept",after)+'></span>'+
+        '<span class="gone" style="width:'+(b.pre?100*(b.tax+b.penalty)/b.pre:0).toFixed(1)+'%"'+tipAttr(b.name+" — tax & penalty",b.tax+b.penalty)+'></span>'+
+        '</div></div></div>';
+    }).join("")+
+    '<h3 style="margin-top:16px">Where the haircut comes from</h3>'+
+    hbars(AFTER_TAX_BUCKETS.filter(b=>b.tax+b.penalty>0).map(b=>({name:b.name,amt:r2(b.tax+b.penalty),
+      color:"#b04a24",detail:"tax "+fmt0(b.tax)+(b.penalty?" · penalty "+fmt0(b.penalty):"")})))
+    +'</div>';
+
+  /* Penalty-free */
+  html+='<h2 id="penalty-free">What you can withdraw without penalty — Oct 31, 2025</h2>'+
+    '<p class="sub">The genuinely reachable money: cash, taxable investments after tax, and Roth IRA contributions, minus the card balance.</p>'+
+    '<div class="card">'+
+    PF_ROWS.map(r=>'<div class="pf-row"><div><div class="pf-name">'+esc(r.name)+'</div>'+
+      '<div class="pf-detail">'+esc(r.detail)+'</div></div>'+
+      '<div class="pf-amt">'+fmt(r.amt)+'</div></div>').join("")+
+    '<div class="pf-row total"><div class="pf-name">Total penalty-free access</div>'+
+    '<div class="pf-amt">'+fmt(PENALTY_FREE)+'<small>'+pct(PENALTY_FREE,NW_NOW)+' of net worth</small></div></div>'+
+    '<h3 style="margin-top:20px">Conditional access — not in the total</h3>'+
+    '<div class="pf-row"><div><div class="pf-name">403(b) loan<span class="pf-tag">conditional</span></div>'+
+    '<div class="pf-detail">Plan allows borrowing up to half the balance; must be repaid, and leaving the job accelerates it.</div></div>'+
+    '<div class="pf-amt">'+fmt0(RETIRE/2)+'</div></div>'+
+    '<div class="pf-row"><div><div class="pf-name">Roth IRA earnings after 59½<span class="pf-tag">conditional</span></div>'+
+    '<div class="pf-detail">Earnings become tax- and penalty-free at 59½ if the account is five years old.</div></div>'+
+    '<div class="pf-amt">'+fmt0(Math.max(0,ROTH-ROTH_BASIS))+'</div></div>'+
+    '<div class="pf-row"><div><div class="pf-name">First-home IRA exception<span class="pf-tag ok">available</span></div>'+
+    '<div class="pf-detail">Up to $10,000 of IRA earnings penalty-free for a first home (tax still due on traditional money).</div></div>'+
+    '<div class="pf-amt">$10,000</div></div></div>';
+
+  /* Long-term vs short-term */
+  const ltRows=[["US total market index",0.86],["International stock index",0.78],["US bond index",0.92],
+    ["REIT index",0.64],["Small-cap value index",0.41]];
+  const ltData=ltRows.map(([name,ltShare])=>{
+    const h=HOLDINGS.find(x=>x.name===name);const lt=r2(h.amt*ltShare);
+    return{name,total:h.amt,lt,st:r2(h.amt-lt)};});
+  const ltTot=ltData.reduce((s,r)=>s+r.lt,0),stTot=ltData.reduce((s,r)=>s+r.st,0);
+  html+='<h2>Long-term vs. short-term holdings — Oct 31, 2025</h2>'+
+    '<p class="sub">Taxable and Roth lots by holding period. Long-term gains get the lower capital-gains rate; '+
+    'the short-term slice is mostly this year’s automatic investments.</p><div class="card lt-card">'+
+    '<div class="lt-share"><span class="lt" style="width:'+(100*ltTot/(ltTot+stTot)).toFixed(1)+'%"'+tipAttr("Long-term",ltTot)+'></span>'+
+    '<span class="st" style="width:'+(100*stTot/(ltTot+stTot)).toFixed(1)+'%"'+tipAttr("Short-term",stTot)+'></span></div>'+
+    '<div class="lt-share-labels"><span>Long-term <b class="mono">'+fmt0(ltTot)+'</b> ('+pct(ltTot,ltTot+stTot)+')</span>'+
+    '<span>Short-term <b class="mono">'+fmt0(stTot)+'</b> ('+pct(stTot,ltTot+stTot)+')</span></div>'+
+    '<div class="lt-head"><span>Position</span><span class="num">Total</span><span class="num">Long-term</span><span class="num">Short-term</span></div>'+
+    ltData.map(r=>'<div class="lt-row"><div class="lt-pos"><b>'+esc(r.name)+'</b>'+
+      '<span class="lt-mini"><i class="lt" style="width:'+(100*r.lt/r.total).toFixed(1)+'%"></i>'+
+      '<i class="st" style="width:'+(100*r.st/r.total).toFixed(1)+'%"></i></span></div>'+
+      '<div class="lt-num lt-total"><span class="lt-k">Total</span>'+fmt(r.total)+'</div>'+
+      '<div class="lt-num lt-long"><span class="lt-k">Long-term</span>'+fmt(r.lt)+'</div>'+
+      '<div class="lt-num lt-short"><span class="lt-k">Short-term</span>'+fmt(r.st)+'</div></div>').join("")+
+    '<h3 style="margin-top:18px">Becoming long-term soon</h3>'+
+    '<div class="lt-up-head"><span>Turns long-term</span><span>Position</span><span class="num">Amount</span></div>'+
+    [["Nov 18, 2025","US total market index",1840],["Dec 2, 2025","Small-cap value index",960],
+     ["Jan 14, 2026","International stock index",2210]].map(r=>
+     '<div class="lt-up-row"><div class="lt-date">'+r[0]+'</div><div class="lt-up-pos"><b>'+r[1]+'</b></div>'+
+     '<div class="lt-num">'+fmt0(r[2])+'</div></div>').join("")+
+    '</div>';
+
+  /* Underlying data & sources + snapshot history */
+  html+='<h2>Underlying data &amp; sources</h2>'+
+    '<p class="sub">In a real tracker this is where each figure’s provenance lives. In this demo, everything is generated '+
+    'from the invented parameters in the page source, so the whole page can be audited end to end.</p>'+
+    '<div class="card"><table><thead><tr><th>Figure</th><th>Source in this demo</th><th class="num">Value</th></tr></thead><tbody>'+
+    [["Net worth","Sum of account balances − card balance",fmt(NW_NOW)],
+     ["Total saved (all years)","Earned income − spending − coverage-year taxes",fmt0(YEAR_AGG.reduce((s,a)=>s+a.putIn,0))],
+     ["Market growth (all years)","Net-worth change − total saved",fmtSigned(YEAR_AGG.reduce((s,a)=>s+a.growth,0))],
+     ["Transactions","Generated ledger, Jan 2022 – Oct 2025",TX.length.toLocaleString()+" rows"]]
+     .map(r=>'<tr><td>'+r[0]+'</td><td>'+r[1]+'</td><td class="num">'+r[2]+'</td></tr>').join("")+
+    '</tbody></table></div>';
+  const snapRows=SNAPS.slice(1).filter((s,i)=>s.m===12||i===SNAPS.length-2);
+  html+='<h2>Snapshot history</h2>'+
+    '<p class="sub">Year-end snapshots (plus the current one). Tap a row for that snapshot’s detail.</p>'+
+    '<div class="card" id="nw-history"><table><thead><tr><th>Snapshot</th><th class="num">Net worth</th>'+
+    '<th class="num">Saved</th><th class="num">Market growth</th><th class="num">Gain</th></tr></thead><tbody>'+
+    YEAR_AGG.map(a=>'<tr class="clickable" data-snap-year="'+a.y+'"><td>'+(a.y===2025?"Oct 31, 2025":a.y+" year-end")+
+      '<span class="chev">›</span></td><td class="num">'+fmt(a.end)+'</td><td class="num">'+fmt0(a.putIn)+
+      '</td><td class="num">'+fmtSigned(a.growth)+'</td><td class="num">'+fmtSigned(a.gain)+'</td></tr>').join("")+
+    '</tbody></table></div>';
+  html+=methodologyHtml("nw");
+  $("#panel-nw").innerHTML=html;
+
+  /* wire NW */
+  $$("#panel-nw [data-scroll]").forEach(b=>b.addEventListener("click",()=>{
+    document.getElementById(b.dataset.scroll).scrollIntoView({behavior:"smooth",block:"start"});}));
+  $$("#panel-nw [data-acct]").forEach(el=>el.addEventListener("click",()=>accountDetail(el.dataset.acct)));
+  $$("#panel-nw [data-holding]").forEach(el=>el.addEventListener("click",()=>holdingDetail(el.dataset.holding)));
+  $$("#panel-nw [data-nw-detail]").forEach(el=>{
+    const go=()=>nwStatDetail(el.dataset.nwDetail);
+    el.addEventListener("click",go);
+    el.addEventListener("keydown",e=>{if(e.key==="Enter")go();});});
+  $$("#panel-nw [data-snap-year]").forEach(r=>r.addEventListener("click",()=>snapshotDetail(+r.dataset.snapYear)));
+  wireScrub("nw-time",nwSeries,nwChart.geom,i=>{
+    const s=nwSeries[0].points[i].snap;
+    return '<span class="scrub-date">'+MONTHS_FULL[s.m-1]+" "+s.y+'</span>'+
+      '<span class="scrub-val"><i style="background:var(--green)"></i>Net worth <b>'+fmt0(s.nw)+'</b></span>'+
+      '<span class="scrub-meta">saved '+fmtSigned(s.saved)+' · growth '+fmtSigned(s.growth)+'</span>'+
+      '<span class="scrub-actions"><button class="scrub-open" data-open-point>Open '+MONTHS[s.m-1]+" "+s.y+'</button></span>';
+  },i=>{const s=nwSeries[0].points[i].snap;snapshotDetail(s.y,s.m);});
+  $$("#panel-nw [data-gain-mode]").forEach(b=>b.addEventListener("click",()=>{gainMode=b.dataset.gainMode;renderNW();}));
+  renderGainChart();
+}
+function renderGainChart(){
+  const series=YEARS.map(y=>{
+    const lastM=y===2025?10:12;let cum=0;const points=[];
+    for(let m=1;m<=12;m++){
+      if(m>lastM){points.push({x:MONTHS[m-1],y:cum,missing:true});continue;}
+      const s=snapAt(y,m),gain=r2(s.saved+s.growth);cum=r2(cum+gain);
+      points.push({x:MONTHS[m-1],y:gainMode==="cumulative"?cum:gain,monthGain:gain,snap:s});}
+    const agg=YEAR_AGG.find(a=>a.y===y);
+    return{name:String(y),color:YEAR_COLORS[y],points,year:y,total:agg.gain,
+      pctGain:100*agg.gain/agg.start};
+  });
+  const chart=lineChart("nw-gain",series,{height:330,dots:true});
+  $("#nw-gain-chart").innerHTML=chart.html;
+  $("#nw-gain-legend").innerHTML='<div class="overlay-legend">'+series.map(sr=>
+    '<button data-gain-year="'+sr.year+'"><span class="dot" style="background:'+sr.color+'"></span>'+
+    sr.year+(sr.year===2025?" (Jan–Oct, partial)":"")+' · <span class="mono">'+fmtSigned(sr.total)+
+    '</span> ('+(sr.pctGain>=0?"+":"")+sr.pctGain.toFixed(1)+'%)</button>').join("")+'</div>';
+  wireScrub("nw-gain",series,chart.geom,(i,focusSi)=>{
+    const m=i+1;
+    const vals=series.map((sr,si)=>{const p=sr.points[i];
+      return '<span class="scrub-val" style="opacity:'+(focusSi==null||focusSi===si?1:0.45)+'"><i style="background:'+sr.color+'"></i>'+
+        sr.year+' <b>'+(p.missing?"—":fmtSigned(p.y))+'</b></span>';}).join("");
+    const fy=focusSi!=null?series[focusSi].year:null;
+    const open=fy&&!(fy===2025&&m>10)
+      ?'<span class="scrub-actions"><button class="scrub-open" data-open-point>Open '+MONTHS[m-1]+" "+fy+'</button></span>':"";
+    return '<span class="scrub-date">'+MONTHS_FULL[m-1]+(fy?" "+fy:"")+'</span>'+vals+open;
+  },(i,focusSi)=>{if(focusSi!=null)snapshotDetail(series[focusSi].year,i+1);});
+  $$("#nw-gain-legend [data-gain-year]").forEach(b=>b.addEventListener("click",()=>snapshotDetail(+b.dataset.gainYear)));
+}
+function accountDetail(name){
+  const a=ACCOUNTS.find(x=>x.name===name);if(!a)return;
+  openDetail(a.name,a.detail+" · Oct 31, 2025",
+    detailStats([["Balance",fmt(a.amt)],["Share of assets",pct(a.amt,TOTAL_ASSETS)],
+      ["Type",{retirement:"403(b) retirement",roth:"Roth IRA",taxable:"Taxable brokerage",
+        cash:"Cash / deposits",ibonds:"Savings bonds"}[a.kind]]])+
+    '<div class="detail-section"><div class="card"><h3>About this account</h3>'+
+    '<p class="chartnote">Invented account in an invented household. In a real tracker, this sheet is where '+
+    'holdings, recent transactions, and contribution history for the account would live — every figure '+
+    'tapping through to Search.</p>'+
+    '<div class="detail-actions"><button data-acct-tx>Transactions from this account</button></div></div></div>');
+  const btn=document.querySelector("[data-acct-tx]");
+  if(btn)btn.addEventListener("click",()=>openSearch({source:a.name,label:a.name+" transactions"}));
+}
+function holdingDetail(name){
+  const h=TOP_HOLDINGS.find(x=>x.name===name)||HOLDINGS.find(x=>x.name===name);if(!h)return;
+  openDetail(h.name,h.detail+" · Oct 31, 2025",
+    detailStats([["Value",fmt(h.amt)],["Share of assets",pct(h.amt,TOTAL_ASSETS)]])+
+    '<div class="detail-section"><div class="card"><h3>About this holding</h3>'+
+    '<p class="chartnote">'+(h.residual
+      ?"The residual bucket: every position too small to list individually, grouped so the pie shares sum to the real total."
+      :"An invented fund position. A real tracker would show lots, cost basis, and gain/loss here.")+'</p></div></div>');
+}
+function nwStatDetail(which){
+  const map={
+    networth:["Net worth","Total assets minus known liabilities, Oct 31, 2025",
+      [["Net worth",fmt(NW_NOW)],["Total assets",fmt(TOTAL_ASSETS)],["Liabilities",fmt(CARD_BAL)],
+       ["2025 gain so far",fmtSigned(YEAR_AGG[3].gain)]]],
+    assets:["Total assets","Every account balance at the snapshot",
+      ACCOUNTS.map(a=>[a.name,fmt(a.amt),pct(a.amt,TOTAL_ASSETS)+" of assets"])],
+    liabilities:["Known liabilities","What is owed at the snapshot",
+      [["Lakewood Visa",fmt(CARD_BAL),"paid in full monthly"],["Other debt","$0","none in this household"]]],
+    invested:["Total invested","Balances in investment accounts (excludes cash deposits)",
+      [["403(b)",fmt(RETIRE)],["Roth IRA",fmt(ROTH)],["Taxable brokerage",fmt(TAXABLE)],
+       ["I Bonds",fmt(IBONDS)],["Total invested",fmt(INVESTED)]]]};
+  const d=map[which];if(!d)return;
+  openDetail(d[0],d[1],detailStats(d[2])+
+    '<div class="detail-section"><div class="card"><p class="chartnote">Demo figures — invented, '+
+    'and consistent with every other tab by construction.</p></div></div>');
+}
+function snapshotDetail(y,m){
+  if(m){
+    const s=snapAt(y,m);if(!s)return;
+    openDetail("Snapshot — "+monthLabel(y,m),"Month-end net worth and what moved it",
+      detailStats([["Net worth",fmt(s.nw)],["Saved that month",fmtSigned(s.saved)],
+        ["Market growth",fmtSigned(s.growth)],["All-S&P 500 counterfactual",fmt0(s.sp)]])+
+      '<div class="detail-actions"><button data-snap-tx>That month’s transactions</button></div>');
+    const btn=document.querySelector("[data-snap-tx]");
+    if(btn)btn.addEventListener("click",()=>openSearch({from:iso(y,m,1),
+      to:y===2025&&m===10?SNAPSHOT:iso(y,m,monthEnd(y,m)),label:monthLabel(y,m)+" transactions"}));
+    return;
+  }
+  const a=YEAR_AGG.find(v=>v.y===y);if(!a)return;
+  openDetail("Snapshot — "+(y===2025?"Oct 31, 2025":y+" year-end"),
+    "Start + put in + portfolio added = end, exactly",
+    detailStats([["Net worth",fmt(a.end)],["You put in",fmt0(a.putIn)],
+      ["Portfolio added",fmtSigned(a.growth)],["Year gain",fmtSigned(a.gain),
+      (a.gain>=0?"+":"")+(100*a.gain/a.start).toFixed(1)+"%"]])+
+    '<div class="detail-actions"><button data-snap-tx>That year’s transactions</button></div>');
+  const btn=document.querySelector("[data-snap-tx]");
+  if(btn)btn.addEventListener("click",()=>openSearch({from:a.from,to:a.to,label:y+" transactions"}));
+}
+
+/* ---------- Savings / Spending / Income tabs ---------- */
+function focusStats(kind,win){
+  const{from,to}=win;
+  if(kind==="sav"){
+    const saved=savedIn(from,to),locked=lockedIn(from,to),earned=earnedIn(from,to);
+    return '<div class="stats">'+
+      statCard("Total saved",fmt(saved),"earned income − spending − taxes",'data-focus-search="sav-total"',true)+
+      statCard("Locked savings",fmt(locked),"403(b) contributions + employer match",'data-focus-search="sav-locked"')+
+      statCard("Other savings",fmt(r2(saved-locked)),"everything saved outside the 403(b)",'data-focus-search="sav-other"')+
+      statCard("Savings rate",earned?pct(saved,earned):"—","of earned income ("+fmt0(earned)+")")+'</div>';
+  }
+  if(kind==="sp"){
+    const total=spendingIn(from,to),n=TX.filter(t=>t.kind==="spending"&&inRange(t.date,from,to)).length;
+    const days=spanDays(from,to);
+    const cats=kindCategories("sp").map(c=>[c,catAmount("sp",c,from,to)]).sort((a,b)=>b[1]-a[1]);
+    return '<div class="stats" id="sp-stats">'+
+      statCard("Total spending",fmt(total),n.toLocaleString()+" transactions",'data-focus-search="sp-total"',true)+
+      statCard("Per day",fmt(total/days),days+" days in window")+
+      statCard("Per month",fmt(total/Math.max(days/30.44,0.01)),"monthly equivalent")+
+      statCard("Largest category",cats[0]?cats[0][0]:"—",cats[0]?fmt0(cats[0][1])+" ("+pct(cats[0][1],total)+")":"")+
+      statCard("Taxes (coverage year)",fmt(taxesIn(from,to)),"spread evenly; see Taxes below",'data-focus-search="sp-tax"')+
+      '</div>';
+  }
+  const gross=sumTx("income",from,to),earned=earnedIn(from,to),taxes=taxesIn(from,to);
+  const locked=lockedIn(from,to);
+  const accessible=r2(gross-taxes-locked);
+  return '<div class="stats">'+
+    statCard("Gross income",fmt(gross),"salary + match + freelance + interest/dividends",'data-focus-search="inc-gross"',true)+
+    statCard("Earned income",fmt(earned),"excludes interest & dividends",'data-focus-search="inc-earned"')+
+    statCard("Taxes",fmt(taxes),"coverage-year, spread evenly",'data-focus-search="inc-tax"')+
+    statCard("Accessible",fmt(accessible),"gross − taxes − locked 403(b) saving")+'</div>';
+}
+function categoryCard(kind,win,title){
+  const cats=kindCategories(kind)
+    .map(c=>({name:c,amt:catAmount(kind,c,win.from,win.to),color:catColor(kind,c)}))
+    .filter(r=>r.amt!==0).sort((a,b)=>b.amt-a.amt);
+  const total=cats.reduce((s,r)=>s+r.amt,0);
+  return '<div class="card"><h3>'+esc(title)+'</h3><p class="sub">Tap a category for exactly its transactions in this window.</p>'+
+    hbars(cats.map(r=>Object.assign(r,{detail:pct(r.amt,total)})),null,
+      r=>'data-cat-search="'+esc(r.name)+'"')+'</div>';
+}
+function largestCard(kind,win,title){
+  const k=KIND_OF[kind];
+  const rows=TX.filter(t=>t.kind===k&&inRange(t.date,win.from,win.to))
+    .sort((a,b)=>b.amount-a.amount).slice(0,8);
+  return '<div class="card"><h3>'+esc(title)+'</h3>'+
+    (rows.length?rows.map(txRowHtml).join(""):'<p class="sub">Nothing in this window.</p>')+'</div>';
+}
+function taxesCard(win){
+  const rows=YEARS.map(y=>{
+    const fed=r2(TX.filter(t=>t.kind==="tax"&&t.coverageYear===y&&t.category==="Federal tax").reduce((s,t)=>s+t.amount,0));
+    const st=r2(TX.filter(t=>t.kind==="tax"&&t.coverageYear===y&&t.category==="State tax").reduce((s,t)=>s+t.amount,0));
+    const fica=r2(TX.filter(t=>t.kind==="tax"&&t.coverageYear===y&&t.category==="Payroll tax").reduce((s,t)=>s+t.amount,0));
+    return{y,fed,st,fica,total:TAX_BY_YEAR[y]};
+  });
+  return '<div class="card"><table class="tax-table"><thead><tr><th>Coverage year</th><th class="num">Federal</th>'+
+    '<th class="num">State</th><th class="num">Payroll</th><th class="num">Total</th></tr></thead><tbody>'+
+    rows.map(r=>'<tr class="clickable" data-tax-year="'+r.y+'"><td>'+r.y+(r.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+      '<td class="num">'+fmt0(r.fed)+'</td><td class="num">'+fmt0(r.st)+'</td><td class="num">'+fmt0(r.fica)+
+      '</td><td class="num"><b>'+fmt0(r.total)+'</b></td></tr>').join("")+
+    '</tbody></table><p class="chartnote">Taxes are attributed to the year they cover, not the date cash moved: '+
+    'withholding during the year plus the following April’s settlement. In savings math the coverage-year total '+
+    'is spread evenly across that year’s months, so no single month looks artificially frugal or spendy. '+
+    'Tap a row for its tax transactions.</p></div>';
+}
+function yoyCategoryGrid(kind){
+  const cats=kindCategories(kind)
+    .map(c=>({name:c,total:catAmount(kind,c,FIRST,SNAPSHOT)}))
+    .filter(r=>r.total>0).sort((a,b)=>b.total-a.total).slice(0,8);
+  return '<div class="catgrid">'+cats.map(({name})=>{
+    const vals=YEARS.map(y=>({y,amt:catAmount(kind,name,iso(y,1,1),y===2025?SNAPSHOT:iso(y,12,31))}));
+    const max=Math.max(...vals.map(v=>v.amt),1);
+    const first=vals[0].amt,last=vals[vals.length-1].amt;
+    return '<div class="catchart"><div class="catchart-top"><h3>'+esc(name)+'</h3>'+
+      '<span class="catchart-delta">'+fmt0(last)+(first?' · '+(last>=first?"+":"−")+Math.abs(100*(last-first)/first).toFixed(0)+"% vs 2022":"")+'</span></div>'+
+      vals.map(v=>'<button class="catyear clickable" data-yoy="'+esc(name)+":"+v.y+'">'+
+        '<span class="yr">'+v.y+'</span><span class="track"><span class="fill" style="display:block;width:'+
+        (100*v.amt/max).toFixed(1)+'%;background:'+catColor(kind,name)+'"'+tipAttr(name+" · "+v.y,v.amt)+'></span></span>'+
+        '<span class="vl">'+fmt0(v.amt)+'</span></button>').join("")+
+      (name==="Housing"?'<p class="catchart-note">Rent steps up each January; 2025 is Jan–Oct only.</p>':"")+
+      '</div>';
+  }).join("")+'</div>';
+}
+function renderKindTab(kind){
+  const s=TW[kind],win=windowOf(kind);
+  const titles={sav:"Savings — locked savings vs. other savings",sp:"Spending",inc:"Income"};
+  const subs={
+    sav:"Total saved = earned income − spending − coverage-year taxes. Market gains are excluded — " +
+        "this tab measures behaviour, not markets. Locked savings is the 403(b) (employee contributions + employer match); " +
+        "other savings is everything else that stuck.",
+    sp:"Every purchase in the invented ledger. The time window drives the stats, breakdown, categories, and largest purchases below.",
+    inc:"Gross, net, and accessible — with taxes shown throughout, attributed to the year they cover."};
+  let summary,body="";
+  if(s.mode==="compare"){
+    summary=s.compareMode==="overlay"
+      ?"Comparing "+s.years.join(", ")+" · "+s.metric
+      :MONTHS_FULL[s.sameMonth-1]+" across years";
+    const cmp=compareHtml(kind);
+    body=cmp.html;
+    $("#panel-"+kind).innerHTML='<h2>'+titles[kind]+'</h2><p class="sub">'+subs[kind]+'</p>'+
+      twControlHtml(kind,summary)+'<div class="period-focus">'+body+'</div>'+belowFocusHtml(kind,null)+methodologyHtml(kind);
+    wireTW(kind,()=>renderKindTab(kind));cmp.wire();wireBelowFocus(kind,null);
+    return;
+  }
+  summary=win.label+" · "+fmt0(kindTotal(kind,win.from,win.to))+
+    (kind==="sav"?" saved":kind==="sp"?" spent":" gross");
+  const br=breakdownHtml(kind,win);
+  body=focusStats(kind,win)+br.html+
+    '<div class="twocol" style="margin-top:14px">'+
+    categoryCard(kind,win,kind==="sav"?"Locked vs. other":kind==="sp"?"Categories for the window":"Income categories")+
+    (kind==="sav"?savingsReconCard(win):largestCard(kind,win,kind==="sp"?"Largest purchases":"Largest income events"))+
+    '</div>';
+  if(kind==="sp"){
+    const rows=TX.filter(t=>t.kind==="spending"&&inRange(t.date,win.from,win.to))
+      .sort((a,b)=>a.date>b.date?-1:1).slice(0,40);
+    body+='<div class="card" style="margin-top:14px"><div class="txlist-head"><h3>Transactions in window</h3>'+
+      '<span class="sub" style="margin:0">most recent first</span></div>'+
+      rows.map(txRowHtml).join("")+
+      '<button class="catchart-more-btn" data-open-window-search>Open all in Search ›</button></div>';
+  }
+  $("#panel-"+kind).innerHTML='<h2>'+titles[kind]+'</h2><p class="sub">'+subs[kind]+'</p>'+
+    twControlHtml(kind,summary)+'<div class="period-focus"><h2>'+esc(win.label)+'</h2>'+body+'</div>'+
+    belowFocusHtml(kind,win)+methodologyHtml(kind);
+  wireTW(kind,()=>renderKindTab(kind));
+  wireBreakdown(kind,br.buckets,()=>renderKindTab(kind));
+  wireBelowFocus(kind,win);
+  const root=$("#panel-"+kind);
+  root.querySelectorAll("[data-cat-search]").forEach(b=>b.addEventListener("click",()=>{
+    const cat=b.dataset.catSearch;
+    if(kind==="sav")openSearch({kind:cat==="Locked savings"?"contribution":"all",
+      from:win.from,to:win.to,label:cat+" · "+win.label});
+    else openSearch({kind:KIND_OF[kind],category:cat,from:win.from,to:win.to,
+      label:cat+" · "+win.label});}));
+  root.querySelectorAll("[data-focus-search]").forEach(el=>{
+    const go=()=>{
+      const what=el.dataset.focusSearch;
+      if(what==="sp-tax"||what==="inc-tax")
+        openSearch({kind:"tax",from:win.from,to:win.to,label:"Taxes · "+win.label});
+      else if(what==="sav-locked")
+        openSearch({kind:"contribution",from:win.from,to:win.to,label:"Locked savings · "+win.label});
+      else openSearch({kind:kind==="sav"?"all":KIND_OF[kind],from:win.from,to:win.to,
+        label:titles[kind].split(" —")[0]+" · "+win.label});};
+    el.addEventListener("click",go);
+    el.addEventListener("keydown",e=>{if(e.key==="Enter")go();});});
+  const ow=root.querySelector("[data-open-window-search]");
+  if(ow)ow.addEventListener("click",()=>openSearch({kind:"spending",from:win.from,to:win.to,
+    label:"Spending · "+win.label}));
+}
+function savingsReconCard(win){
+  const earned=earnedIn(win.from,win.to),spend=spendingIn(win.from,win.to),
+        tax=taxesIn(win.from,win.to),saved=savedIn(win.from,win.to),locked=lockedIn(win.from,win.to);
+  const row=(label,amt,cls)=>'<tr class="'+(cls||"")+'"><td>'+label+'</td><td class="num">'+fmt(amt)+'</td></tr>';
+  return '<div class="card sav-break"><h3>Reconciliation</h3>'+
+    '<p class="sub">How total saved is built for this window. Gains excluded.</p><table>'+
+    row("Earned income (salary + match + freelance)",earned)+
+    row("− Spending",-spend)+row("− Taxes (coverage year, spread evenly)",-tax)+
+    row("Total saved",saved,"tot")+
+    row("of which locked (403(b))",locked,"sub")+
+    row("of which other savings",r2(saved-locked),"sub")+
+    '</table></div>';
+}
+function belowFocusHtml(kind,win){
+  let html="";
+  if(kind==="sav"){
+    html+='<h2>Year in detail</h2><p class="sub">Month by month for the most recent year: locked, other, and total saved.</p>'+
+      '<div class="card"><table class="yoy"><thead><tr><th>Month</th><th class="num">Locked</th>'+
+      '<th class="num">Other</th><th class="num">Total saved</th><th class="num">Cumulative</th></tr></thead><tbody>';
+    let cum=0;
+    for(let m=1;m<=10;m++){const from=iso(2025,m,1),to=m===10?SNAPSHOT:iso(2025,m,monthEnd(2025,m));
+      const locked=lockedIn(from,to),saved=savedIn(from,to);cum=r2(cum+saved);
+      html+='<tr class="clickable" data-month-row="'+from+":"+to+'"><td>'+MONTHS[m-1]+' 2025</td>'+
+        '<td class="num">'+fmt0(locked)+'</td><td class="num">'+fmt0(r2(saved-locked))+'</td>'+
+        '<td class="num">'+fmt0(saved)+'</td><td class="num">'+fmt0(cum)+'</td></tr>';}
+    html+='</tbody></table></div>';
+    html+='<h2>Across years — 2022 to 2025</h2><div class="card"><table class="yoy"><thead><tr><th>Year</th>'+
+      '<th class="num">Earned</th><th class="num">Spending</th><th class="num">Taxes</th>'+
+      '<th class="num">Total saved</th><th class="num">Locked</th><th class="num">Other</th><th class="num">Rate</th></tr></thead><tbody>'+
+      YEAR_AGG.map(a=>'<tr class="clickable" data-year-row="'+a.y+'"><td>'+a.y+(a.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+        '<td class="num">'+fmt0(a.earned)+'</td><td class="num">'+fmt0(a.spending)+'</td><td class="num">'+fmt0(a.taxes)+
+        '</td><td class="num"><b>'+fmt0(a.putIn)+'</b></td><td class="num">'+fmt0(a.locked)+'</td>'+
+        '<td class="num">'+fmt0(a.other)+'</td><td class="num">'+pct(a.putIn,a.earned)+'</td></tr>').join("")+
+      '</tbody></table><p class="chartnote">Savings rate = total saved ÷ earned income. '+
+      'Tap a year for its transactions.</p></div>';
+  }
+  if(kind==="sp"){
+    html+='<h2>Taxes — coverage year</h2><p class="sub">Not spending, but shown here because it is the other big outflow.</p>'+taxesCard(win);
+    html+='<h2>Across years</h2><div class="card"><table class="yoy"><thead><tr><th>Year</th>'+
+      '<th class="num">Spending</th><th class="num">Per month</th><th class="num">Taxes</th>'+
+      '<th class="num">Housing</th><th class="num">Groceries</th></tr></thead><tbody>'+
+      YEAR_AGG.map(a=>'<tr class="clickable" data-year-row="'+a.y+'"><td>'+a.y+(a.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+        '<td class="num"><b>'+fmt0(a.spending)+'</b></td><td class="num">'+fmt0(a.spending/(a.y===2025?10:12))+'</td>'+
+        '<td class="num">'+fmt0(a.taxes)+'</td>'+
+        '<td class="num">'+fmt0(catAmount("sp","Housing",a.from,a.to))+'</td>'+
+        '<td class="num">'+fmt0(catAmount("sp","Groceries",a.from,a.to))+'</td></tr>').join("")+
+      '</tbody></table></div>';
+    html+='<h2>Year over year by category</h2><p class="sub">One small chart per category; tap a year bar for its transactions. 2025 is Jan–Oct.</p>'+
+      yoyCategoryGrid("sp");
+    html+='<h2>Sources</h2><p class="sub">Where spending was paid from, all years.</p><div class="card">'+
+      hbars(["Lakewood Visa","Lakewood checking"].map(src=>({name:src,
+        amt:sumTx("spending",FIRST,SNAPSHOT,t=>t.source===src),
+        color:src.includes("Visa")?"#2f5d8a":"#0e6b4f"})),null,
+        r=>'data-source-search="'+esc(r.name)+'"')+'</div>';
+  }
+  if(kind==="inc"){
+    html+='<h2>Gross, net, and accessible</h2><p class="sub">Per year: what came in, what taxes took, '+
+      'what was locked into the 403(b), and what was actually reachable.</p><div class="card">'+
+      '<table class="yoy"><thead><tr><th>Year</th><th class="num">Gross</th><th class="num">Taxes</th>'+
+      '<th class="num">Locked 403(b)</th><th class="num">Accessible</th></tr></thead><tbody>'+
+      YEAR_AGG.map(a=>{const gross=sumTx("income",a.from,a.to);
+        return '<tr class="clickable" data-year-row="'+a.y+'"><td>'+a.y+(a.y===2025?' <span class="row-sub">Jan–Oct</span>':"")+'</td>'+
+        '<td class="num"><b>'+fmt0(gross)+'</b></td><td class="num">'+fmt0(a.taxes)+'</td>'+
+        '<td class="num">'+fmt0(a.locked)+'</td><td class="num">'+fmt0(r2(gross-a.taxes-a.locked))+'</td></tr>';}).join("")+
+      '</tbody></table></div>';
+    html+='<h2>Recorded categories by year</h2><div class="card"><table class="yoy"><thead><tr><th>Category</th>'+
+      YEARS.map(y=>'<th class="num">'+y+'</th>').join("")+'</tr></thead><tbody>'+
+      kindCategories("inc").map(c=>'<tr><td><span class="dot" style="background:'+catColor("inc",c)+'"></span>'+esc(c)+'</td>'+
+        YEARS.map(y=>'<td class="num">'+fmt0(catAmount("inc",c,iso(y,1,1),y===2025?SNAPSHOT:iso(y,12,31)))+'</td>').join("")+'</tr>').join("")+
+      '</tbody></table><p class="chartnote">2025 is Jan–Oct. Interest &amp; dividends are investment income: '+
+      'shown here, excluded from “earned income” in savings math.</p></div>';
+    html+='<h2>Taxes by coverage year</h2>'+taxesCard(win);
+    html+='<h2>Sources &amp; coverage</h2><div class="card"><ul class="notes">'+
+      '<li>Salary: semi-monthly paychecks from the City Library System (invented employer).</li>'+
+      '<li>Employer match: 4% of salary into the Northstar 403(b), counted as earned income and as locked savings.</li>'+
+      '<li>Freelance editing: irregular copy-editing invoices, most months.</li>'+
+      '<li>Coverage: Jan 2022 – Oct 2025, complete months only; no partial-month extrapolation.</li>'+
+      '</ul></div>';
+  }
+  return html;
+}
+function wireBelowFocus(kind,win){
+  const root=$("#panel-"+kind);
+  root.querySelectorAll("[data-month-row]").forEach(r=>r.addEventListener("click",()=>{
+    const[f,t]=r.dataset.monthRow.split(":");
+    openSearch({from:f,to:t,label:monthLabel(parseD(f).y,parseD(f).m)+" transactions"});}));
+  root.querySelectorAll("[data-year-row]").forEach(r=>r.addEventListener("click",()=>{
+    const y=+r.dataset.yearRow;
+    openSearch({kind:kind==="sav"?"all":KIND_OF[kind],from:iso(y,1,1),
+      to:y===2025?SNAPSHOT:iso(y,12,31),label:y+" transactions"});}));
+  root.querySelectorAll("[data-tax-year]").forEach(r=>r.addEventListener("click",()=>{
+    const y=+r.dataset.taxYear;
+    openSearch({kind:"tax",from:iso(y,1,1),to:y===2025?SNAPSHOT:iso(y,12,31),
+      label:"Taxes · coverage year "+y});}));
+  root.querySelectorAll("[data-yoy]").forEach(b=>b.addEventListener("click",()=>{
+    const[cat,y]=b.dataset.yoy.split(":");
+    openSearch({kind:KIND_OF[kind],category:cat,from:iso(+y,1,1),
+      to:+y===2025?SNAPSHOT:iso(+y,12,31),label:cat+" · "+y});}));
+  root.querySelectorAll("[data-source-search]").forEach(b=>b.addEventListener("click",()=>{
+    openSearch({kind:"spending",source:b.dataset.sourceSearch,
+      label:"Spending via "+b.dataset.sourceSearch});}));
+}
+
+/* ---------- Finance Tips tab ---------- */
+function tipHtml(rank,title,body,impact,flat){
+  return '<div class="tip"><div class="tip-rank">'+rank+'</div><div><h3>'+esc(title)+'</h3><p>'+body+'</p></div>'+
+    '<div class="tip-impact'+(flat?" flat":"")+'">'+esc(impact)+'</div></div>';
+}
+function renderTips(){
+  const spend2025=spendingIn("2025-01-01",SNAPSHOT);
+  $("#panel-tips").innerHTML=
+   '<h2>Finance tips</h2><p class="sub">Dated, ranked suggestions for the invented household — '+
+   'the design pattern is “a short list, refreshed, with the dollar impact up front”, not a feed.</p>'+
+   '<div class="card"><h3>Where the money went — 2025 so far</h3>'+
+   '<p class="chartnote">'+fmt0(spend2025)+' spent Jan–Oct 2025. Housing is the largest slice, then groceries; '+
+   'both are tracked against prior years on the Spending tab.</p>'+
+   hbars(kindCategories("sp").map(c=>({name:c,amt:catAmount("sp",c,"2025-01-01",SNAPSHOT),
+     color:catColor("sp",c)})).filter(r=>r.amt>0).sort((a,b)=>b.amt-a.amt).slice(0,6),null,
+     r=>'data-tip-cat="'+esc(r.name)+'"')+'</div>'+
+   '<h2>Oct 31, 2025</h2><div class="card">'+
+   tipHtml(1,"Raise the 403(b) contribution 9% → 11% at the January raise",
+     "The raise covers most of it, so take-home barely moves. <b>Locked savings is the one lever that compounds without willpower.</b>",
+     "+$1,440/yr saved")+
+   tipHtml(2,"Move the CD ladder into the Roth IRA over two tax years",
+     "CD interest is taxed every year; the same money in the Roth grows tax-free. Keep the emergency fund in savings untouched.",
+     "≈ $310/yr tax saved")+
+   tipHtml(3,"Cap dining out at $180/month through winter",
+     "Dining is running above its 2024 pace. A soft cap, checked monthly on the Spending tab, beats a ban.",
+     "≈ $65/mo")+
+   '</div>'+
+   '<h2>Sep 28, 2025</h2><div class="card">'+
+   tipHtml(1,"Buy the annual transit pass in January",
+     "The annual pass is priced at ten monthly passes. Paying once in January frees eleven monthly decisions.",
+     "$148/yr")+
+   tipHtml(2,"Rebalance inside the 403(b) only",
+     "Rebalancing in the tax-deferred account avoids capital-gains tax entirely; leave the brokerage lots to age into long-term.",
+     "avoids ≈ $190 tax")+
+   '</div>'+
+   '<h2>Spending saves worth doing</h2><div class="card">'+
+   tipHtml("·","Library holds before buying books","Books &amp; media is a values category — keep it, but route new releases through holds first.","≈ $40/mo")+
+   tipHtml("·","One streaming service at a time","Rotate instead of stacking; subscriptions are small individually and invisible in aggregate.","$17/mo")+
+   tipHtml("·","Winter gear in the off-season sale","Planned purchases in April instead of November.","≈ $90/yr",true)+
+   '</div>'+
+   '<h2>Bigger levers than spending</h2><div class="card">'+
+   tipHtml("·","The contribution rate, not the coffee","A 2-point 403(b) increase is worth more than every subscription cut combined, every year, compounding.","+$1,440/yr")+
+   tipHtml("·","Asset location","Bonds in the 403(b), equities in the Roth and brokerage: same risk, less annual tax drag.","≈ $200/yr")+
+   tipHtml("·","Keep the emergency fund boring","Six months of spending in the credit-union savings account; yield-chasing it is not the job.","peace of mind",true)+
+   '</div>'+
+   '<h2>Recently done</h2><div class="card">'+
+   '<div class="tip"><div class="tip-rank tip-done">✓</div><div><h3>Card autopay set to statement balance</h3>'+
+   '<p>No interest paid in the demo ledger; the card is a payment tool, not a loan.</p></div>'+
+   '<div class="tip-impact flat">done</div></div>'+
+   '<div class="tip"><div class="tip-rank tip-done">✓</div><div><h3>I Bond purchases automated monthly</h3>'+
+   '<p>Small automatic buys build the inflation-linked rung of the cash ladder.</p></div>'+
+   '<div class="tip-impact flat">done</div></div>'+
+   '</div>'+methodologyHtml("tips");
+  $$("#panel-tips [data-tip-cat]").forEach(b=>b.addEventListener("click",()=>
+    openSearch({kind:"spending",category:b.dataset.tipCat,from:"2025-01-01",to:SNAPSHOT,
+      label:b.dataset.tipCat+" · 2025"})));
+}
+/* ---------- methodology / design notes (collapsed, bottom of each tab) ---------- */
+function methodologyHtml(tab){
+  const design=
+   '<h3>About this demo — a design you can base your own tracker on</h3>'+
+   '<p class="sub">This page is a design showcase. Jordan Ellis (41, public librarian, Minneapolis), every '+
+   'institution, account, merchant, and dollar figure is invented, and the dataset is generated deterministically '+
+   'in the page source — so you can read exactly how it works and adapt the structure to your own data. '+
+   'Nothing here describes a real person.</p>'+
+   '<h3>The structure, and why</h3><ul class="notes">'+
+   '<li><b>Six tabs, one job each:</b> Net Worth (where you stand), Savings (behaviour), Spending, Income, '+
+   'Tips (dated, ranked actions), Search (the audit trail). The tab bar is sticky; the current tab is a raised pill.</li>'+
+   '<li><b>Decision cards first:</b> Net Worth opens with “if you sold everything today” and “penalty-free access” — '+
+   'the two numbers people actually ask about — each tapping through to its breakdown further down the same tab.</li>'+
+   '<li><b>One shared time-window control</b> on Savings, Spending, and Income: Range (presets + exact dates), '+
+   'Calendar (year / combined years / month), and Compare (years overlay with snap-to-year scrubbing, or the same '+
+   'month across years). Learn it once, use it three times. Defaults differ per tab: Savings all time, '+
+   'Income the current year, Spending the past 30 days.</li>'+
+   '<li><b>Every visualization clicks through to Search</b> with exactly that slice — a bar, a pie slice, a legend '+
+   'row, a table row — and the Search total reconciles with what you tapped. No number is a dead end.</li>'+
+   '<li><b>Contributions vs. growth:</b> net-worth gain is split into “what you put in” and “what the portfolio '+
+   'added”, with the reconciliation spelled out (end = start + put in + growth). Saving is measured as '+
+   'earned income − spending − coverage-year taxes, gains excluded, so behaviour and markets never blur.</li>'+
+   '<li><b>Benchmark counterfactual:</b> “if it had all been in the S&amp;P 500” replays the same contributions '+
+   'into the index at the same timing, with method and caveats stated in the section.</li>'+
+   '<li><b>Honest axes:</b> bar and line axes start at exactly $0 for non-negative data, with clean '+
+   '1 / 2 / 2.5 / 5 × 10ⁿ ticks and no padding buffer. Hover or tap any segment for its exact value.</li>'+
+   '<li><b>Methodology lives at the bottom of each tab</b>, collapsed — definitions and caveats are one tap away '+
+   'without taxing the main read.</li></ul>';
+  const perTab={
+    nw:'<h3>Net Worth definitions</h3><ul class="notes">'+
+      '<li>Net worth = total assets − known liabilities at the snapshot.</li>'+
+      '<li>After-tax model: 15% long-term capital-gains tax on taxable gains, 22% income tax on '+
+      'pre-tax withdrawals and bond interest, 10% early-withdrawal penalty where it applies at 41. Illustrative rates.</li>'+
+      '<li>Penalty-free access counts only money reachable today without penalty; conditional routes are listed separately, never in the total.</li></ul>',
+    sav:'<h3>Savings definitions</h3><ul class="notes">'+
+      '<li>Total saved = earned income − spending − coverage-year taxes. Investment gains are excluded.</li>'+
+      '<li>Locked savings = 403(b) employee contributions + employer match. Other savings = total − locked.</li>'+
+      '<li>Coverage-year taxes are spread evenly across that year’s months.</li></ul>',
+    sp:'<h3>Spending definitions</h3><ul class="notes">'+
+      '<li>Spending is purchases only — taxes and 403(b) contributions are tracked separately, not as spending.</li>'+
+      '<li>Breakdown granularity is automatic by window (week → days, month → weeks, year → months, '+
+      'all years → years) with a manual override; legend chips toggle categories.</li></ul>',
+    inc:'<h3>Income definitions</h3><ul class="notes">'+
+      '<li>Gross = salary + employer match + freelance + interest &amp; dividends.</li>'+
+      '<li>Earned income excludes interest &amp; dividends. Accessible = gross − taxes − locked 403(b) saving.</li>'+
+      '<li>Taxes are attributed to their coverage year throughout.</li></ul>',
+    tips:'<h3>Tips format</h3><ul class="notes">'+
+      '<li>Dated groups, ranked, dollar impact up front; standing sections for spending saves, bigger levers, and recently done.</li></ul>',
+    search:'<h3>Search</h3><ul class="notes">'+
+      '<li>Search is the audit trail: every chart elsewhere drills into exactly its slice here, and totals reconcile.</li>'+
+      '<li>Sort lives on the Transactions card header; filter chips show — and clear — the current slice.</li></ul>'};
+  return '<details class="methodology"><summary>Methodology / notes</summary>'+
+    '<div class="methodology-body">'+(perTab[tab]||"")+design+'</div></details>';
+}
+/* ---------- init ---------- */
+renderNW();
+renderKindTab("sav");
+renderKindTab("sp");
+renderKindTab("inc");
+renderTips();
+renderSearch();
+initTooltips();
+showTab("nw");
+</script>
+</body>
+</html>
